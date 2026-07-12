@@ -46,7 +46,9 @@ img{content-visibility:auto;}
 /* ============ RÁDIO ============ */
 .hero-section{background:linear-gradient(rgba(12,15,18,0.85),rgba(12,15,18,0.95)),url('https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&q=80&w=1200') no-repeat center/cover;padding:4rem 2rem;border-bottom:2px solid rgba(212,175,55,0.3);}
 .hero-container-radio{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:4rem;}
-.hero-logo-radio{flex-shrink:0;display:flex;justify-content:center;}
+
+.hero-logo-radio{flex-shrink:0;display:block;justify-content:center;height: 100%;}
+
 .logo-img{width:320px;height:320px;object-fit:cover;border-radius:8px;border:2px solid var(--cor-dourado);box-shadow:0 10px 30px rgba(0,0,0,0.7);content-visibility:auto;}
 .hero-conteudo{flex-grow:1;}
 .hero-conteudo h1{font-size:3rem;color:#fff;text-transform:uppercase;letter-spacing:2px;margin-bottom:0.2rem;}
@@ -135,7 +137,7 @@ img{content-visibility:auto;}
 .video-container-modal{position:relative;width:100%;padding-top:56.25%;margin-top:20px;}
 .video-container-modal iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none;}
 .modal-curso-info{padding-top:20px;}
-.modal-curso-info p{color:#ddd;line-height:1.8;margin-bottom:25px;}
+.modal-curso-info p{color:hsl(0, 0%, 87%);line-height:1.8;margin-bottom:25px;}
 
 /* WHATSAPP */
 .whatsapp-fixo{position:fixed;bottom:25px;right:25px;width:60px;height:60px;background-color:#25d366;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 15px rgba(0,0,0,0.5);z-index:9999;transition:transform 0.2s;text-decoration:none;}
@@ -227,6 +229,51 @@ body{padding-top:85px;}
     padding: 20px 5dvw;
     justify-content: center;
 }
+.card-pastores {
+    background-color: #d4af37;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    max-width: 300px;
+    margin: 20px auto; /* Centraliza o card na tela */
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    font-family: Arial, sans-serif;
+  }
+
+  /* Tamanho da imagem/logo */
+  .whatsapp-icon {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 15px;
+    display: inline-block;
+    /* Aplica a animação chamada 'pulsar' que dura 2 segundos e se repete para sempre */
+    animation: pulsar 2s infinite ease-in-out; 
+  }
+
+  /* Texto abaixo do logo */
+  .card-texto {
+    color: #333333;
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 0;
+    font-weight: bold;
+  }
+
+  /* Configuração da Animação de Pulsação */
+  @keyframes pulsar {
+    0% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 0 rgba(77, 62, 3, 0.7));
+    }
+    50% {
+      transform: scale(1.1); /* Aumenta levemente o tamanho */
+      filter: drop-shadow(0 0 15px rgba(194, 158, 14, 0.9)); /* Cria o efeito de brilho verde */
+    }
+    100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 0 rgba(37, 211, 102, 0));
+    }
+  }
   </style>
   <style>body { box-sizing: border-box; }</style>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js" type="text/javascript"></script>
@@ -244,7 +291,15 @@ body{padding-top:85px;}
   <div class="pagina ativa" id="pagina-radio">
    <section class="hero-section">
     <div class="hero-container-radio">
-     <div class="hero-logo-radio"><img src="https://play-lh.googleusercontent.com/IF0NKpfrWMzn_c73PfcEhKchXCqLYx5bMzF1_I9ZfVa-D_nn_hZcX1BzrSLADjmEsQ=w240-h480-rw" alt="Logotipo Emissora Brasa Viva" class="logo-img" loading="lazy" onerror="this.style.background='#1a1a2e';this.alt='Imagem indisponível';">
+     <div class="hero-logo-radio">
+        <img src="https://play-lh.googleusercontent.com/IF0NKpfrWMzn_c73PfcEhKchXCqLYx5bMzF1_I9ZfVa-D_nn_hZcX1BzrSLADjmEsQ=w240-h480-rw" alt="Logotipo Emissora Brasa Viva" class="logo-img" loading="lazy" onerror="this.style.background='#1a1a2e';this.alt='Imagem indisponível';">
+<div class="card-pastores">
+  <p class="card-texto">Para pedidos de música e oração</p>
+  <a href="https://chat.whatsapp.com/JDWme5s7tRp29ISEBSN4LG?s=cl&p=a&ilr=4" target="_blank" class="whatsapp-link">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp" class="whatsapp-icon">
+  </a>
+  <p class="card-texto">Fale com os pastores durante a nossa programação ao vivo!</p>
+</div>
      </div>
      <div class="hero-conteudo">
       <h1 id="titulo-radio">Emissora Brasa Viva</h1>
@@ -458,9 +513,11 @@ body{padding-top:85px;}
  
    </div>
   </div><!-- WHATSAPP --> <a href="https://chat.whatsapp.com/JDWme5s7tRp29ISEBSN4LG" target="_blank" rel="noopener noreferrer" class="whatsapp-fixo" title="Fale Conosco no WhatsApp">
-   <svg viewbox="0 0 32 32" class="whatsapp-icone">
+    <p>GRUP</p>
+    <svg viewbox="0 0 32 32" class="whatsapp-icone">
     <path d="M16 2a13 13 0 0 0-11.26 19.5L3 29l7.75-2A13 13 0 1 0 16 2zm6.75 18.33c-.3.84-1.48 1.54-2.42 1.64c-.64.07-1.47.1-2.31-.17c-.52-.17-1.18-.38-2.06-.76c-3.7-1.55-6.07-5.3-6.26-5.55c-.18-.25-1.52-2-1.52-3.86c0-1.85.97-2.76 1.32-3.12c.35-.36.76-.45 1-.45s.5 0 .72.01c.23.01.54-.09.84.63c.32.77 1.09 2.66 1.18 2.85c.1.19.16.41.03.65c-.12.24-.27.39-.54.71c-.27.32-.57.71-.81.96c-.27.28-.55.59-.24 1.12a11.45 11.45 0 0 0 2.08 2.58a10.23 10.23 0 0 0 3 1.86c.53.25.84.22 1.15-.13c.31-.35 1.32-1.54 1.67-2.07c.36-.53.71-.44 1.2-.26c.49.18 3.12 1.47 3.66 1.74c.54.27.9.4.1.03c-.27-.22-1.17-.89-1.21-.92z" fill="#fff" />
-   </svg></a> <!-- FOOTER -->
+   </svg>
+  </a> <!-- FOOTER -->
   <footer class="footer-geral">
    <p>© 2016 Emissora Brasa Viva &amp; Desperta.BrasaViva. Todos os direitos reservados.</p>
    <p style="margin-top:8px;font-style:italic;">"Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho."</p>
