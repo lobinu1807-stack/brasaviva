@@ -1,0 +1,771 @@
+// Igreja Viva — Worker (Cloudflare, plano gratuito)
+// 1) Servidor de licenças anuais + código da igreja (KV: LICENCAS)
+// 2) Ponte de envio de push para a OneSignal, filtrando por igreja+grupo+célula
+//
+// Segredos (nunca neste arquivo): ONESIGNAL_APP_ID, ONESIGNAL_REST_KEY,
+// SEND_SECRET, ADMIN_SECRET, EDUZZ_WEBHOOK_SECRET (chave de acesso do
+// webhook na Eduzz), EMAIL_API_KEY (Resend). Variáveis: EDUZZ_PRODUTO_ID,
+// EMAIL_FROM, LINK_APP_CENTRAL, LINK_APP_MEMBRO. Binding KV: LICENCAS.
+//
+// Endpoints:
+//   POST /licenca/ativar   {email, chave}        -> dados da licença
+//   POST /licenca/validar  {chave}               -> dados da licença
+//   POST /licenca/recuperar {email}              -> reenvia a chave por
+//                          e-mail (nunca devolve a chave na resposta)
+//   POST /eduzz/webhook    (assinado x-signature) -> venda automática:
+//                          fatura paga cria/renova licença de 12 meses e
+//                          manda a chave por e-mail; reembolso/chargeback/
+//                          cancelamento bloqueia a licença
+//   POST /admin/licencas   {secret, igreja, email, meses}  (ou dias, p/ teste)
+//                          -> cria licença, devolve chave + código da igreja
+//   POST /admin/renovar    {secret, chave, meses} -> estende a validade
+//   POST /                 {secret, chave, codigo, group, cell, title,
+//                           message, verse, topic} -> envia aviso (push)
+//                          (líder: {secret, codigoLider, group, cell...},
+//                          só para a célula dele)
+//   POST /lider/criar      {chave, cellId, cellNome, nomeLider} (pastor)
+//                          -> cria código LIDER-XXXXXX daquela célula
+//   POST /lider/listar     {chave} (pastor) -> códigos de líder da igreja
+//   POST /lider/revogar    {chave, codigoLider} (pastor)
+//   POST /lider/ativar     {codigoLider} -> entra como líder da célula
+//   POST /nuvem/baixar     {chave} pastor vê tudo; {codigoLider} só a
+//                          célula dele (células/membros/pedidos/materiais)
+//   POST /nuvem/enviar     {chave|codigoLider, dados} -> salva na nuvem;
+//                          líder só altera a fatia da célula dele
+//
+// Regras: licença vencida tem 7 dias de tolerância; depois disso o envio
+// é recusado (403) e o app central mostra a tela de bloqueio.
+
+const TOLERANCIA_DIAS = 7;
+const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem 0/O/1/I/L
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
+
+function gerarTrecho(n) {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  let s = '';
+  for (let i = 0; i < n; i++) s += ALFABETO[bytes[i] % ALFABETO.length];
+  return s;
+}
+
+function gerarChave() {
+  return 'VIVA-' + gerarTrecho(4) + '-' + gerarTrecho(4) + '-' + gerarTrecho(4);
+}
+
+function gerarCodigoIgreja() {
+  return 'VIVA-' + gerarTrecho(6);
+}
+
+function normalizar(s) {
+  return String(s || '').trim().toUpperCase();
+}
+
+function somarMeses(data, meses) {
+  const d = new Date(data.getTime());
+  d.setUTCMonth(d.getUTCMonth() + meses);
+  return d;
+}
+
+function estadoLicenca(lic) {
+  const agora = new Date();
+  const validade = new Date(lic.validade + 'T23:59:59Z');
+  const msDia = 24 * 60 * 60 * 1000;
+  const diasRestantes = Math.ceil((validade - agora) / msDia);
+  const vencida = diasRestantes < 0;
+  const emTolerancia = vencida && diasRestantes >= -TOLERANCIA_DIAS;
+  const cancelada = lic.cancelada === true;
+  const bloqueada = cancelada || (vencida && !emTolerancia);
+  return { diasRestantes, vencida, emTolerancia, bloqueada, cancelada };
+}
+
+function respostaLicenca(lic) {
+  const e = estadoLicenca(lic);
+  return {
+    ok: true,
+    igreja: lic.igreja,
+    email: lic.email,
+    codigo: lic.codigo,
+    validade: lic.validade,
+    diasRestantes: e.diasRestantes,
+    vencida: e.vencida,
+    emTolerancia: e.emTolerancia,
+    bloqueada: e.bloqueada,
+    cancelada: e.cancelada,
+    toleranciaDias: TOLERANCIA_DIAS
+  };
+}
+
+async function buscarLicenca(env, chave) {
+  const bruto = await env.LICENCAS.get('licenca:' + normalizar(chave));
+  return bruto ? JSON.parse(bruto) : null;
+}
+
+function emailNormalizado(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+// Grava a licença e os índices (código da igreja e e-mail do comprador).
+async function salvarLicenca(env, lic) {
+  await env.LICENCAS.put('licenca:' + lic.chave, JSON.stringify(lic));
+  await env.LICENCAS.put('codigo:' + lic.codigo, lic.chave);
+  if (lic.email) {
+    await env.LICENCAS.put('email:' + emailNormalizado(lic.email), lic.chave);
+  }
+}
+
+async function buscarLicencaPorEmail(env, email) {
+  const chave = await env.LICENCAS.get('email:' + emailNormalizado(email));
+  return chave ? buscarLicenca(env, chave) : null;
+}
+
+async function criarLicenca(env, dados) {
+  let chave, codigo, tentativas = 0;
+  do {
+    chave = gerarChave();
+    codigo = gerarCodigoIgreja();
+    tentativas++;
+  } while (tentativas < 10 &&
+    (await env.LICENCAS.get('licenca:' + chave)) !== null);
+  const lic = {
+    igreja: dados.igreja || '',
+    comprador: dados.comprador || '',
+    email: dados.email,
+    chave: chave,
+    codigo: codigo,
+    validade: dados.validade,
+    cancelada: false,
+    origem: dados.origem || 'manual',
+    ultimaTransacao: dados.transacao || '',
+    criadaEm: new Date().toISOString()
+  };
+  await salvarLicenca(env, lic);
+  return lic;
+}
+
+// Estende a validade em N meses a partir do maior entre hoje e a
+// validade atual (renovação antecipada não perde dias já pagos).
+function estenderValidade(lic, meses) {
+  const hoje = new Date();
+  const atual = new Date(lic.validade + 'T00:00:00Z');
+  const base = atual > hoje ? atual : hoje;
+  lic.validade = somarMeses(base, meses).toISOString().slice(0, 10);
+}
+
+function dataBR(iso) {
+  const p = String(iso || '').split('-');
+  return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
+}
+
+// Envia a chave + código da igreja para o e-mail do comprador via
+// Resend (plano gratuito). Precisa dos segredos EMAIL_API_KEY e
+// EMAIL_FROM (remetente de domínio verificado). Sem eles, não envia
+// e devolve false — a licença continua criada e o comprador pode
+// pedir de novo pelo /licenca/recuperar quando o e-mail estiver pronto.
+async function enviarEmailChave(env, lic, renovacao) {
+  if (!env.EMAIL_API_KEY || !env.EMAIL_FROM) return false;
+  const nome = (lic.comprador || '').split(' ')[0] || 'Pastor(a)';
+  const linkCentral = env.LINK_APP_CENTRAL ||
+    '(procure "Igreja Viva" na Play Store — aplicativo do pastor e líderes)';
+  const linkMembro = env.LINK_APP_MEMBRO ||
+    '(procure "Igreja Viva Membro" na Play Store — aplicativo dos membros)';
+  const assunto = renovacao
+    ? 'Igreja Viva — assinatura renovada por mais 1 ano'
+    : 'Igreja Viva — sua chave de ativação chegou';
+  const texto = [
+    'Olá, ' + nome + '! Deus abençoe.',
+    '',
+    renovacao
+      ? 'Sua assinatura do Igreja Viva foi renovada por mais 1 ano. Sua chave e o código da sua igreja continuam os mesmos:'
+      : 'Obrigado por adquirir o Igreja Viva! Sua assinatura vale por 1 ano. Guarde estes dados:',
+    '',
+    'CHAVE DE ATIVAÇÃO: ' + lic.chave,
+    'CÓDIGO DA SUA IGREJA: ' + lic.codigo,
+    'Assinatura válida até: ' + dataBR(lic.validade),
+    '',
+    'COMO COMEÇAR',
+    '1) Baixe o aplicativo central (pastor e líderes): ' + linkCentral,
+    '2) Abra e ative com o e-mail da compra (' + lic.email + ') e a chave acima.',
+    '3) Baixe o aplicativo dos membros: ' + linkMembro,
+    '4) Passe o código da sua igreja (' + lic.codigo + ') para os membros digitarem no aplicativo deles. Assim, cada um só recebe os avisos da sua igreja.',
+    '',
+    'Perdeu a chave? Abra o aplicativo central e toque em "Já comprei e não recebi minha chave", ou fale conosco: emissorabrasaviva@gmail.com',
+    '',
+    'Emissora Brasa Viva — www.emissorabrasaviva.com.br'
+  ].join('\n');
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + env.EMAIL_API_KEY
+      },
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: [lic.email],
+        subject: assunto,
+        text: texto
+      })
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Comparação em tempo constante (não vaza onde a assinatura difere).
+function iguaisSeguro(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// A Eduzz assina cada webhook com HMAC-SHA256 do corpo bruto, usando a
+// "chave de acesso" da configuração, no cabeçalho x-signature
+// (hexadecimal ou base64 — aceitamos os dois).
+async function assinaturaEduzzValida(env, corpoBruto, assinatura) {
+  if (!env.EDUZZ_WEBHOOK_SECRET || !assinatura) return false;
+  const enc = new TextEncoder();
+  const chaveCrypto = await crypto.subtle.importKey(
+    'raw', enc.encode(env.EDUZZ_WEBHOOK_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const assinaturaBytes = new Uint8Array(
+    await crypto.subtle.sign('HMAC', chaveCrypto, enc.encode(corpoBruto)));
+  let hex = '';
+  let binario = '';
+  assinaturaBytes.forEach(function (b) {
+    hex += b.toString(16).padStart(2, '0');
+    binario += String.fromCharCode(b);
+  });
+  const base64 = btoa(binario);
+  const recebida = String(assinatura).trim();
+  return iguaisSeguro(recebida.toLowerCase(), hex) ||
+    iguaisSeguro(recebida, base64);
+}
+
+
+// ---------- Nuvem da igreja + códigos de líder (v1.2.0) ----------
+// Um "caderno" por igreja no mesmo KV gratuito: nuvem:<codigo> guarda
+// {cells, members, prayers, material_use, atualizadoEm}. Pastor (chave
+// principal) lê/escreve tudo. Líder entra com código próprio
+// (LIDER-XXXXXX, criado pelo pastor para UMA célula): o servidor só
+// entrega a fatia da célula dele e, ao salvar, só troca essa fatia —
+// mesmo que o aparelho mande dados de outras células, eles são
+// ignorados. Licença vencida além da tolerância/cancelada bloqueia
+// nuvem, líder e push, igual ao resto.
+function gerarCodigoLider() {
+  return 'LIDER-' + gerarTrecho(6);
+}
+
+function normalizarCelula(nome) {
+  const parar = ['celula', 'casa', 'do', 'da', 'de', 'dos', 'das', 'e'];
+  return String(nome || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z ]/g, ' ').split(' ')
+    .filter(function (t) { return t && parar.indexOf(t) < 0; })
+    .join('_');
+}
+
+async function buscarLicencaPorCodigo(env, codigo) {
+  const chave = await env.LICENCAS.get('codigo:' + normalizar(codigo));
+  return chave ? buscarLicenca(env, chave) : null;
+}
+
+async function buscarLider(env, codigoLider) {
+  const bruto = await env.LICENCAS.get('lider:' + normalizar(codigoLider));
+  return bruto ? JSON.parse(bruto) : null;
+}
+
+// Quem está chamando: pastor {chave} ou líder {codigoLider}.
+// Devolve {lic, lider|null} ou {erro, status}.
+async function autenticar(env, body) {
+  if (body.codigoLider) {
+    const lider = await buscarLider(env, body.codigoLider);
+    if (!lider || lider.revogado) {
+      return { erro: 'Código de líder não encontrado ou cancelado. Peça um código novo ao pastor.', status: 404 };
+    }
+    const lic = await buscarLicencaPorCodigo(env, lider.codigoIgreja);
+    if (!lic) return { erro: 'Igreja não encontrada para este código de líder.', status: 404 };
+    if (estadoLicenca(lic).bloqueada) {
+      return { erro: lic.cancelada ? 'assinatura cancelada' : 'assinatura vencida', status: 403 };
+    }
+    return { lic: lic, lider: lider };
+  }
+  const lic = await buscarLicenca(env, body.chave);
+  if (!lic) return { erro: 'Chave de ativação não encontrada.', status: 404 };
+  if (estadoLicenca(lic).bloqueada) {
+    return { erro: lic.cancelada ? 'assinatura cancelada' : 'assinatura vencida', status: 403 };
+  }
+  return { lic: lic, lider: null };
+}
+
+function dadosVazios() {
+  return { cells: [], members: [], prayers: [], material_use: {} };
+}
+
+async function lerNuvem(env, codigoIgreja) {
+  const bruto = await env.LICENCAS.get('nuvem:' + codigoIgreja);
+  if (!bruto) return { dados: dadosVazios(), atualizadoEm: '' };
+  try {
+    const o = JSON.parse(bruto);
+    return { dados: Object.assign(dadosVazios(), o.dados || {}), atualizadoEm: o.atualizadoEm || '' };
+  } catch (e) {
+    return { dados: dadosVazios(), atualizadoEm: '' };
+  }
+}
+
+async function gravarNuvem(env, codigoIgreja, dados) {
+  const atualizadoEm = new Date().toISOString();
+  await env.LICENCAS.put('nuvem:' + codigoIgreja,
+    JSON.stringify({ dados: dados, atualizadoEm: atualizadoEm }));
+  return atualizadoEm;
+}
+
+// Fatia do líder: só a célula dele, os membros e pedidos dela, e o
+// uso de materiais marcado nela.
+function fatiaDoLider(dados, cellId) {
+  const uso = {};
+  Object.keys(dados.material_use || {}).forEach(function (matId) {
+    const lista = dados.material_use[matId] || [];
+    if (lista.indexOf(cellId) >= 0) uso[matId] = [cellId];
+  });
+  return {
+    cells: (dados.cells || []).filter(function (c) { return c.id === cellId; }),
+    members: (dados.members || []).filter(function (m) { return m.cellId === cellId; }),
+    prayers: (dados.prayers || []).filter(function (p) { return p.cellId === cellId; }),
+    material_use: uso
+  };
+}
+
+// Salvar do líder: troca só a fatia da célula dele dentro do caderno
+// inteiro; o resto fica como estava (outras células intactas).
+function mesclarFatiaDoLider(atual, enviado, cellId) {
+  const fatia = fatiaDoLider(Object.assign(dadosVazios(), enviado || {}), cellId);
+  const uso = Object.assign({}, atual.material_use || {});
+  Object.keys(uso).forEach(function (matId) {
+    uso[matId] = (uso[matId] || []).filter(function (id) { return id !== cellId; });
+    if (uso[matId].length === 0) delete uso[matId];
+  });
+  Object.keys(fatia.material_use).forEach(function (matId) {
+    uso[matId] = (uso[matId] || []).concat([cellId]);
+  });
+  return {
+    cells: (atual.cells || []).filter(function (c) { return c.id !== cellId; }).concat(fatia.cells),
+    members: (atual.members || []).filter(function (m) { return m.cellId !== cellId; }).concat(fatia.members),
+    prayers: (atual.prayers || []).filter(function (p) { return p.cellId !== cellId; }).concat(fatia.prayers),
+    material_use: uso
+  };
+}
+
+function respostaLider(lic, lider) {
+  const r = respostaLicenca(lic);
+  r.papel = 'lider';
+  r.codigoLider = lider.codigoLider;
+  r.nomeLider = lider.nomeLider || '';
+  r.cellId = lider.cellId;
+  r.cellNome = lider.cellNome || '';
+  return r;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const rota = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (request.method !== 'POST') {
+      return new Response('Igreja Viva — ok', { status: 200 });
+    }
+    // Corpo bruto primeiro: a assinatura do webhook da Eduzz é sobre
+    // o texto exato recebido, antes de qualquer interpretação.
+    const corpoBruto = await request.text();
+    let body;
+    try { body = JSON.parse(corpoBruto); } catch (e) {
+      return json({ ok: false, erro: 'JSON inválido' }, 400);
+    }
+
+    // ---------- Ativar (e-mail + chave) ----------
+    if (rota === '/licenca/ativar') {
+      const lic = await buscarLicenca(env, body.chave);
+      if (!lic) return json({ ok: false, erro: 'Chave de ativação não encontrada. Confira se digitou certinho.' }, 404);
+      if (String(body.email || '').trim().toLowerCase() !== lic.email.toLowerCase()) {
+        return json({ ok: false, erro: 'Este e-mail não confere com o da compra. Use o e-mail usado na compra.' }, 401);
+      }
+      return json(respostaLicenca(lic));
+    }
+
+    // ---------- Validar (só a chave) ----------
+    if (rota === '/licenca/validar') {
+      const lic = await buscarLicenca(env, body.chave);
+      if (!lic) return json({ ok: false, erro: 'Chave de ativação não encontrada.' }, 404);
+      return json(respostaLicenca(lic));
+    }
+
+    // ---------- Recuperar a chave (reenvia por e-mail) ----------
+    // Resposta sempre igual, exista ou não licença: ninguém descobre
+    // por aqui quem comprou, e a chave NUNCA volta na resposta HTTP —
+    // só chega no e-mail do próprio comprador.
+    if (rota === '/licenca/recuperar') {
+      const email = emailNormalizado(body.email);
+      const respostaGenerica = {
+        ok: true,
+        mensagem: 'Se este e-mail tiver uma assinatura ativa do Igreja Viva, a chave foi reenviada para ele. Confira a caixa de entrada e o spam.'
+      };
+      if (!email || email.indexOf('@') < 0) return json(respostaGenerica);
+      // Limite simples: no máximo 3 pedidos por e-mail por hora.
+      const hora = new Date().toISOString().slice(0, 13);
+      const chaveLimite = 'recuperar:' + email + ':' + hora;
+      const pedidos = Number(await env.LICENCAS.get(chaveLimite) || 0);
+      if (pedidos >= 3) return json(respostaGenerica);
+      await env.LICENCAS.put(chaveLimite, String(pedidos + 1),
+        { expirationTtl: 3600 });
+      const lic = await buscarLicencaPorEmail(env, email);
+      if (lic && !estadoLicenca(lic).bloqueada) {
+        await enviarEmailChave(env, lic, false);
+      }
+      return json(respostaGenerica);
+    }
+
+    // ---------- Webhook da Eduzz (venda automática) ----------
+    // Eventos (Developer Hub / MyEduzz): myeduzz.invoice_paid (compra
+    // aprovada e cada renovação anual chegam como fatura paga),
+    // myeduzz.invoice_refunded, myeduzz.invoice_chargeback,
+    // myeduzz.invoice_canceled e myeduzz.contract_updated
+    // (assinatura cancelada). Envelope: {id, event, sentDate, data}.
+    if (rota === '/eduzz/webhook') {
+      const evento = String(body.event || '');
+      // Teste de ativação da Eduzz: responde ok, não faz nada.
+      if (evento === 'ping') return json({ ok: true, ping: true });
+      if (!env.EDUZZ_WEBHOOK_SECRET) {
+        return json({ ok: false, erro: 'Webhook ainda não configurado' }, 503);
+      }
+      const assinatura = request.headers.get('x-signature') || '';
+      if (!(await assinaturaEduzzValida(env, corpoBruto, assinatura))) {
+        return json({ ok: false, erro: 'Assinatura inválida' }, 401);
+      }
+      const data = body.data || {};
+      // Só o produto Igreja Viva interessa; os outros produtos da
+      // conta (cursos da Escola) são ignorados com ok, para a Eduzz
+      // não ficar reenviando. Com EDUZZ_PRODUTO_ID preenchido, vale o
+      // ID; sem ele, vale o nome do item conter "Igreja Viva".
+      const itens = [].concat(data.items || [], data.products || []);
+      const idsItens = itens.map(function (i) {
+        return String((i && (i.productId || i.id)) || '');
+      });
+      const nomesItens = itens.map(function (i) {
+        return String((i && i.name) || '').toLowerCase();
+      });
+      const ehIgrejaViva = env.EDUZZ_PRODUTO_ID
+        ? idsItens.indexOf(String(env.EDUZZ_PRODUTO_ID)) >= 0
+        : nomesItens.some(function (n) { return n.indexOf('igreja viva') >= 0; });
+      if (!ehIgrejaViva) {
+        return json({ ok: true, ignorado: 'outro produto' });
+      }
+      const comprador = data.buyer || data.customer || data.student || {};
+      const email = emailNormalizado(comprador.email);
+      const nomeComprador = String(comprador.name || '').trim();
+      const transacao = String(
+        (data.transaction && data.transaction.id) || data.id || '');
+      if (!email) return json({ ok: true, ignorado: 'sem e-mail do comprador' });
+
+      // Idempotência: o mesmo evento (ou a mesma transação paga)
+      // reenviado pela Eduzz não cria nem renova duas vezes.
+      const chaveEvento = 'eduzz:evento:' + String(body.id || (evento + ':' + transacao));
+      if (await env.LICENCAS.get(chaveEvento)) {
+        return json({ ok: true, repetido: true });
+      }
+      if (evento === 'myeduzz.invoice_paid' && transacao &&
+          await env.LICENCAS.get('eduzz:transacao-paga:' + transacao)) {
+        return json({ ok: true, repetido: true });
+      }
+
+      let resultado = 'ignorado';
+      if (evento === 'myeduzz.invoice_paid') {
+        // Compra aprovada ou renovação anual: quem já tem licença
+        // neste e-mail renova +12 meses com a mesma chave/código;
+        // quem não tem, ganha licença nova de 12 meses.
+        let lic = await buscarLicencaPorEmail(env, email);
+        let renovacao = false;
+        if (lic) {
+          renovacao = true;
+          lic.cancelada = false;
+          delete lic.motivoCancelamento;
+          if (nomeComprador) lic.comprador = nomeComprador;
+          lic.ultimaTransacao = transacao;
+          estenderValidade(lic, 12);
+          await salvarLicenca(env, lic);
+        } else {
+          lic = await criarLicenca(env, {
+            igreja: '',
+            comprador: nomeComprador,
+            email: email,
+            validade: somarMeses(new Date(), 12).toISOString().slice(0, 10),
+            origem: 'eduzz',
+            transacao: transacao
+          });
+        }
+        const emailEnviado = await enviarEmailChave(env, lic, renovacao);
+        resultado = (renovacao ? 'renovada' : 'criada') +
+          (emailEnviado ? ' + e-mail enviado' : ' (e-mail pendente de configuração)');
+        if (transacao) {
+          await env.LICENCAS.put('eduzz:transacao-paga:' + transacao, lic.chave);
+        }
+      } else if (evento === 'myeduzz.invoice_refunded' ||
+                 evento === 'myeduzz.invoice_chargeback' ||
+                 evento === 'myeduzz.invoice_canceled' ||
+                 evento === 'myeduzz.contract_updated') {
+        // Reembolso/chargeback sempre bloqueia. Fatura cancelada só
+        // bloqueia se for a transação que pagou a licença (boleto/Pix
+        // não pago de uma tentativa nova não derruba quem já pagou).
+        // Contrato atualizado só bloqueia se o status for cancelado.
+        let bloquear = evento === 'myeduzz.invoice_refunded' ||
+          evento === 'myeduzz.invoice_chargeback';
+        const lic = await buscarLicencaPorEmail(env, email);
+        if (evento === 'myeduzz.invoice_canceled' && lic && transacao &&
+            lic.ultimaTransacao === transacao) {
+          bloquear = true;
+        }
+        if (evento === 'myeduzz.contract_updated') {
+          const statusContrato = String(
+            (data.contract && data.contract.status) || data.status || ''
+          ).toLowerCase();
+          if (statusContrato.indexOf('cancel') >= 0) bloquear = true;
+        }
+        if (bloquear && lic && !lic.cancelada) {
+          lic.cancelada = true;
+          lic.motivoCancelamento = evento;
+          lic.canceladaEm = new Date().toISOString();
+          await salvarLicenca(env, lic);
+          resultado = 'licença bloqueada (' + evento + ')';
+        } else {
+          resultado = bloquear ? 'sem licença para bloquear' : 'sem bloqueio';
+        }
+      }
+      await env.LICENCAS.put(chaveEvento, resultado);
+      return json({ ok: true, resultado: resultado });
+    }
+
+
+    // ---------- Líderes: criar / listar / revogar (só o pastor) ----------
+    if (rota === '/lider/criar' || rota === '/lider/listar' ||
+        rota === '/lider/revogar') {
+      // Só a chave principal do pastor: aqui body.codigoLider é o
+      // código sendo revogado, não quem está chamando.
+      if (!body.chave && body.codigoLider && rota !== '/lider/revogar') {
+        return json({ ok: false, erro: 'Só o pastor, com a chave principal, pode cuidar dos códigos de líder.' }, 403);
+      }
+      const auth = await autenticar(env, { chave: body.chave });
+      if (auth.erro) return json({ ok: false, erro: auth.erro }, auth.status);
+      const lic = auth.lic;
+      const chaveLista = 'lideres:' + lic.codigo;
+      let codigos = [];
+      try { codigos = JSON.parse(await env.LICENCAS.get(chaveLista) || '[]'); } catch (e) { codigos = []; }
+
+      if (rota === '/lider/listar') {
+        const lista = [];
+        for (const cod of codigos) {
+          const l = await buscarLider(env, cod);
+          if (l && !l.revogado) {
+            lista.push({ codigoLider: l.codigoLider, nomeLider: l.nomeLider || '',
+              cellId: l.cellId, cellNome: l.cellNome || '', criadoEm: l.criadoEm || '' });
+          }
+        }
+        return json({ ok: true, lideres: lista });
+      }
+
+      if (rota === '/lider/revogar') {
+        const l = await buscarLider(env, body.codigoLider);
+        if (!l || l.codigoIgreja !== lic.codigo) {
+          return json({ ok: false, erro: 'Código de líder não encontrado nesta igreja.' }, 404);
+        }
+        l.revogado = true;
+        l.revogadoEm = new Date().toISOString();
+        await env.LICENCAS.put('lider:' + l.codigoLider, JSON.stringify(l));
+        codigos = codigos.filter(function (c) { return c !== l.codigoLider; });
+        await env.LICENCAS.put(chaveLista, JSON.stringify(codigos));
+        return json({ ok: true, revogado: l.codigoLider });
+      }
+
+      // /lider/criar
+      const cellId = String(body.cellId || '').trim();
+      if (!cellId) return json({ ok: false, erro: 'Escolha a célula do líder.' }, 400);
+      let codigoLider, tentativas = 0;
+      do {
+        codigoLider = gerarCodigoLider();
+        tentativas++;
+      } while (tentativas < 10 &&
+        (await env.LICENCAS.get('lider:' + codigoLider)) !== null);
+      const lider = {
+        codigoLider: codigoLider,
+        codigoIgreja: lic.codigo,
+        cellId: cellId,
+        cellNome: String(body.cellNome || '').trim(),
+        nomeLider: String(body.nomeLider || '').trim(),
+        revogado: false,
+        criadoEm: new Date().toISOString()
+      };
+      await env.LICENCAS.put('lider:' + codigoLider, JSON.stringify(lider));
+      codigos.push(codigoLider);
+      await env.LICENCAS.put(chaveLista, JSON.stringify(codigos));
+      return json({ ok: true, codigoLider: codigoLider, cellId: cellId,
+        cellNome: lider.cellNome, nomeLider: lider.nomeLider });
+    }
+
+    // ---------- Líder: ativar com o código dele ----------
+    if (rota === '/lider/ativar') {
+      const auth = await autenticar(env, body);
+      if (auth.erro) return json({ ok: false, erro: auth.erro }, auth.status);
+      if (!auth.lider) {
+        return json({ ok: false, erro: 'Digite o código de líder que o pastor te passou (começa com LIDER-).' }, 400);
+      }
+      return json(respostaLider(auth.lic, auth.lider));
+    }
+
+    // ---------- Nuvem da igreja: baixar / enviar ----------
+    if (rota === '/nuvem/baixar') {
+      const auth = await autenticar(env, body);
+      if (auth.erro) return json({ ok: false, erro: auth.erro }, auth.status);
+      const nuvem = await lerNuvem(env, auth.lic.codigo);
+      const dados = auth.lider ? fatiaDoLider(nuvem.dados, auth.lider.cellId) : nuvem.dados;
+      return json({ ok: true, papel: auth.lider ? 'lider' : 'pastor',
+        codigo: auth.lic.codigo, atualizadoEm: nuvem.atualizadoEm, dados: dados });
+    }
+
+    if (rota === '/nuvem/enviar') {
+      const auth = await autenticar(env, body);
+      if (auth.erro) return json({ ok: false, erro: auth.erro }, auth.status);
+      const enviado = Object.assign(dadosVazios(), body.dados || {});
+      let dados;
+      if (auth.lider) {
+        const atual = (await lerNuvem(env, auth.lic.codigo)).dados;
+        dados = mesclarFatiaDoLider(atual, enviado, auth.lider.cellId);
+      } else {
+        dados = enviado;
+      }
+      const atualizadoEm = await gravarNuvem(env, auth.lic.codigo, dados);
+      return json({ ok: true, atualizadoEm: atualizadoEm });
+    }
+
+    // ---------- Admin: criar licença ----------
+    if (rota === '/admin/licencas') {
+      if (!body.secret || body.secret !== env.ADMIN_SECRET) {
+        return json({ ok: false, erro: 'Não autorizado' }, 401);
+      }
+      const igreja = String(body.igreja || '').trim();
+      const email = String(body.email || '').trim();
+      if (!igreja || !email) return json({ ok: false, erro: 'Informe igreja e e-mail.' }, 400);
+      let validade;
+      if (body.dias !== undefined && body.dias !== null) {
+        // dias pode ser negativo (licença de teste já vencida)
+        validade = new Date(Date.now() + Number(body.dias) * 24 * 60 * 60 * 1000);
+      } else {
+        validade = somarMeses(new Date(), Number(body.meses || 12));
+      }
+      const lic = await criarLicenca(env, {
+        igreja: igreja,
+        email: email,
+        validade: validade.toISOString().slice(0, 10),
+        origem: 'manual'
+      });
+      const r = respostaLicenca(lic);
+      r.chave = lic.chave;
+      return json(r);
+    }
+
+    // ---------- Admin: renovar licença ----------
+    if (rota === '/admin/renovar') {
+      if (!body.secret || body.secret !== env.ADMIN_SECRET) {
+        return json({ ok: false, erro: 'Não autorizado' }, 401);
+      }
+      const lic = await buscarLicenca(env, body.chave);
+      if (!lic) return json({ ok: false, erro: 'Chave não encontrada.' }, 404);
+      const meses = Number(body.meses || 12);
+      const base = estadoLicenca(lic).vencida
+        ? new Date()
+        : new Date(lic.validade + 'T00:00:00Z');
+      lic.validade = somarMeses(base, meses).toISOString().slice(0, 10);
+      lic.cancelada = false;
+      delete lic.motivoCancelamento;
+      await salvarLicenca(env, lic);
+      return json(respostaLicenca(lic));
+    }
+
+    // ---------- Envio de aviso (push) ----------
+    if (rota === '/') {
+      if (!body.secret || body.secret !== env.SEND_SECRET) {
+        return json({ ok: false, erro: 'Não autorizado' }, 401);
+      }
+      // Licença obrigatória: pastor valida chave + código da igreja;
+      // líder valida o código dele e só manda para a célula dele.
+      let lic;
+      if (body.codigoLider) {
+        const auth = await autenticar(env, body);
+        if (auth.erro) return json({ ok: false, erro: auth.erro }, 403);
+        lic = auth.lic;
+        const celulaDoLider = normalizarCelula(auth.lider.cellNome);
+        if (!body.cell || body.cell !== celulaDoLider) {
+          return json({ ok: false, erro: 'Líder só pode enviar aviso para a célula dele.' }, 403);
+        }
+      } else {
+        lic = await buscarLicenca(env, body.chave);
+        if (!lic) {
+          return json({ ok: false, erro: 'Licença não encontrada. Ative o aplicativo com a chave da sua igreja.' }, 403);
+        }
+        if (normalizar(body.codigo) !== lic.codigo) {
+          return json({ ok: false, erro: 'Código da igreja não confere com a licença.' }, 403);
+        }
+        if (estadoLicenca(lic).bloqueada) {
+          return json({ ok: false, erro: lic.cancelada
+            ? 'assinatura cancelada' : 'assinatura vencida' }, 403);
+        }
+      }
+
+      const group = body.group || 'todos'; // membro | visitante | novo_convertido | todos
+      const cell = body.cell || '';
+      const payload = {
+        app_id: env.ONESIGNAL_APP_ID,
+        headings: { en: body.title || 'Igreja Viva' },
+        contents: { en: body.message || '' },
+        data: {
+          verse: body.verse || '', topic: body.topic || '',
+          group: group, cell: cell, igreja: lic.codigo
+        }
+      };
+      const filters = [
+        { field: 'tag', key: 'igreja', relation: '=', value: lic.codigo }
+      ];
+      if (group !== 'todos') {
+        filters.push({ field: 'tag', key: 'grupo', relation: '=', value: group });
+      }
+      if (cell) {
+        filters.push({ field: 'tag', key: 'celula', relation: '=', value: cell });
+      }
+      payload.filters = [];
+      filters.forEach(function (f, i) {
+        if (i > 0) payload.filters.push({ operator: 'AND' });
+        payload.filters.push(f);
+      });
+
+      const res = await fetch('https://api.onesignal.com/notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Key ' + env.ONESIGNAL_REST_KEY
+        },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      return new Response(text, {
+        status: res.status,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    return json({ ok: false, erro: 'Rota não encontrada' }, 404);
+  }
+};
