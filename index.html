@@ -47,9 +47,9 @@ img{content-visibility:auto;}
 .hero-section{background:linear-gradient(rgba(12,15,18,0.85),rgba(12,15,18,0.95)),url('https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&q=80&w=1200') no-repeat center/cover;padding:4rem 2rem;border-bottom:2px solid rgba(212,175,55,0.3);}
 .hero-container-radio{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:4rem;}
 
-.hero-logo-radio{flex-shrink:0;display:block;justify-content:center;height: 100%;}
+.hero-logo-radio{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:340px;margin:0 auto;text-align:center;}
 
-.logo-img{width:320px;height:320px;object-fit:cover;border-radius:8px;border:2px solid var(--cor-dourado);box-shadow:0 10px 30px rgba(0,0,0,0.7);content-visibility:auto;}
+.logo-img{display:block;width:min(320px,100%);height:auto;aspect-ratio:1/1;margin:0 auto;object-fit:cover;border-radius:8px;border:2px solid var(--cor-dourado);box-shadow:0 10px 30px rgba(0,0,0,0.7);content-visibility:auto;}
 .hero-conteudo{flex-grow:1;}
 .hero-conteudo h1{font-size:3rem;color:#fff;text-transform:uppercase;letter-spacing:2px;margin-bottom:0.2rem;}
 .hero-bordao{color:var(--cor-dourado);font-size:1.1rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:2rem;}
@@ -231,33 +231,61 @@ body{padding-top:85px;}
     justify-content: center;
 }
 .card-pastores {
-    background-color: #d4af37;
-    border-radius: 12px;
-    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 320px;
+    margin: 22px auto 0;
+    padding: 26px 22px;
     text-align: center;
-    max-width: 300px;
-    margin: 20px auto; /* Centraliza o card na tela */
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    font-family: Arial, sans-serif;
+    background: linear-gradient(160deg, #f1cb66 0%, #d4af37 55%, #b89123 100%);
+    border: 1px solid rgba(255, 236, 170, 0.65);
+    border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    font-family: 'Open Sans', sans-serif;
+  }
+
+  .card-pastores .whatsapp-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
   }
 
   /* Tamanho da imagem/logo */
   .whatsapp-icon {
-    width: 60px;
-    height: 60px;
-    margin-bottom: 15px;
-    display: inline-block;
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    display: block;
     /* Aplica a animação chamada 'pulsar' que dura 2 segundos e se repete para sempre */
-    animation: pulsar 2s infinite ease-in-out; 
+    animation: pulsar 2s infinite ease-in-out;
   }
 
-  /* Texto abaixo do logo */
+  /* Textos do bloco */
   .card-texto {
-    color: #333333;
-    font-size: 14px;
-    line-height: 1.4;
+    color: #241a02;
     margin: 0;
-    font-weight: bold;
+    text-align: center;
+  }
+
+  .card-titulo {
+    font-family: 'Cinzel', serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+  }
+
+  .card-subtitulo {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.2px;
   }
 
   /* Configuração da Animação de Pulsação */
@@ -295,11 +323,11 @@ body{padding-top:85px;}
      <div class="hero-logo-radio">
         <img src="https://play-lh.googleusercontent.com/IF0NKpfrWMzn_c73PfcEhKchXCqLYx5bMzF1_I9ZfVa-D_nn_hZcX1BzrSLADjmEsQ=w240-h480-rw" alt="Logotipo Emissora Brasa Viva" class="logo-img" loading="lazy" onerror="this.style.background='#1a1a2e';this.alt='Imagem indisponível';">
 <div class="card-pastores">
-  <p class="card-texto">NAS PROGRAMAÇÕES AO VIVO</p>
+  <p class="card-texto card-titulo">NAS PROGRAMAÇÕES AO VIVO</p>
   <a href="https://chat.whatsapp.com/JDWme5s7tRp29ISEBSN4LG?s=cl&p=a&ilr=4" target="_blank" class="whatsapp-link">
     <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp" class="whatsapp-icon">
   </a>
-  <p class="card-texto">Clique e peça oração e louvores</p>
+  <p class="card-texto card-subtitulo">Clique e peça oração e louvores</p>
 </div>
      </div>
      <div class="hero-conteudo">
