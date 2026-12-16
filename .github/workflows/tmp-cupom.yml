@@ -1,0 +1,32 @@
+name: tmp-cupom
+on:
+  push:
+    branches: [cupom-primeiras50-igreja-viva]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cupom-primeiras50-igreja-viva
+      - name: Aplicar cupom
+        run: |
+          python3 - <<'PY'
+          import pathlib, os
+          p = pathlib.Path('igreja-viva.html')
+          t = p.read_text(encoding='utf-8')
+          old = 'https://chk.eduzz.com/7WXGOO5Y0A"'
+          new = 'https://chk.eduzz.com/7WXGOO5Y0A?cupom=PRIMEIRAS50"'
+          n = t.count(old)
+          print('ocorrencias', n)
+          assert n == 2, n
+          p.write_text(t.replace(old, new), encoding='utf-8')
+          os.remove('.github/workflows/tmp-cupom.yml')
+          PY
+          git config user.name 'lobinu1807-stack'
+          git config user.email 'lobinu1807-stack@users.noreply.github.com'
+          git add igreja-viva.html .github/workflows/tmp-cupom.yml
+          git commit -m 'Aplicar cupom PRIMEIRAS50 nos botoes de igreja-viva.html'
+          git push origin HEAD:cupom-primeiras50-igreja-viva
