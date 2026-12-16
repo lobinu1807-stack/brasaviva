@@ -21,7 +21,7 @@ jobs:
           new = 'https://chk.eduzz.com/7WXGOO5Y0A?cupom=PRIMEIRAS50"'
           n = t.count(old)
           print('ocorrencias', n)
-          assert n == 2, n
+          assert n == 3, n
           p.write_text(t.replace(old, new), encoding='utf-8')
           os.remove('.github/workflows/tmp-cupom.yml')
           PY
