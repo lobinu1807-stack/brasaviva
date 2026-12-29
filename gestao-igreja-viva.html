@@ -51,6 +51,8 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 60p
 .voltar button{padding:12px 18px;border-radius:12px;border:1px solid #c9a227;background:#05070f;color:#f3d67c;font-size:16px;font-weight:800;cursor:pointer}
 footer{text-align:center;font-size:12px;color:#8f835f;padding:18px}
 .oculto{display:none!important}
+.status{background:rgba(255,255,255,.08);border:1px solid #c9a227;border-radius:14px;padding:12px;font-size:15px;color:#fff;margin:12px 0;white-space:pre-wrap}
+.btn:disabled{opacity:.55;cursor:wait}
 .aviso{background:rgba(230,184,0,.14);border:1px solid #e6b800;border-radius:14px;padding:12px;font-size:14px;color:#ffe9a8;margin:12px 0}
 /* documento para imprimir */
 #folha{display:none;background:#fff;color:#111;border-radius:8px;padding:28px;margin:14px 0}
@@ -73,17 +75,164 @@ footer{text-align:center;font-size:12px;color:#8f835f;padding:18px}
 <script>
 "use strict";
 const CHAVE="gestao_igreja_viva_v1";
-let D=JSON.parse(localStorage.getItem(CHAVE)||"null")||{gestao_nome_igreja:"",codigo_igreja:"",gestao_financeiro:[],gestao_escalas:[],gestao_aniversarios:[],gestao_eventos:[],gestao_ebd:[],gestao_equipe:[],gestao_pessoas:[],gestao_metas:{},gestao_whatsapp_igreja:""};
-/* Link liberado no APK apos chave + nome da igreja: ?igreja=Nome
-   Nem a chave secreta nem o codigo da igreja vem no link (Clayton, 29/12):
-   o codigo a pessoa digita depois, aqui na pagina, em Gestao da Igreja.
-   Link antigo com &codigo= e ignorado e limpo da barra de endereco. */
+const CHAVE_SESSAO="gestao_igreja_viva_sessao_v1";
+const CHAVE_APARELHO="gestao_igreja_viva_aparelho_v1";
+const WORKER="https://igreja-viva-push.emissorabrasaviva.workers.dev";
+const LINK_PLAY="https://play.google.com/store/apps/details?id=com.emissorabrasaviva.gestaoigrejaviva";
+let D=JSON.parse(localStorage.getItem(CHAVE)||"null")||{gestao_nome_igreja:"",gestao_financeiro:[],gestao_escalas:[],gestao_aniversarios:[],gestao_eventos:[],gestao_ebd:[],gestao_equipe:[],gestao_pessoas:[],gestao_metas:{},gestao_whatsapp_igreja:""};
+/* Gestao Igreja Viva (R$ 25, pagamento unico): ativacao propria com
+   e-mail da compra + chave GESTAO-XXXX-XXXX nas rotas /gestao/* do
+   Worker. Sem codigo da igreja e sem celulas: a chave e da compra e
+   vale em ate 3 aparelhos (ex.: Android da Play Store, computador e
+   iPhone). A chave NUNCA vai no link: ?igreja= so preenche o nome da
+   igreja; ?chave=, ?email= e o antigo ?codigo= sao ignorados e
+   limpos da barra de endereco. O QR de cadastro do visitante
+   (?cadastro=visitante) continua abrindo sem ativacao. */
+delete D.codigo_igreja;
 try{const q=new URLSearchParams(location.search);const ig=(q.get("igreja")||"").trim();
 if(ig&&!D.gestao_nome_igreja)D.gestao_nome_igreja=ig;
-if(q.has("codigo")){q.delete("codigo");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():""))}
+let limpou=false;["codigo","chave","email"].forEach(k=>{if(q.has(k)){q.delete(k);limpou=true}});
+if(limpou)history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():""));
 localStorage.setItem(CHAVE,JSON.stringify(D));}catch(e){}
 D.gestao_pessoas=D.gestao_pessoas||[];D.gestao_metas=D.gestao_metas||{};D.gestao_whatsapp_igreja=D.gestao_whatsapp_igreja||"";
-const salvar=()=>localStorage.setItem(CHAVE,JSON.stringify(D));
+let sessao=null;try{sessao=JSON.parse(localStorage.getItem(CHAVE_SESSAO)||"null")}catch(e){}
+if(!sessao||!sessao.email||!sessao.chave)sessao=null;
+function aparelhoId(){let a=localStorage.getItem(CHAVE_APARELHO);
+ if(!a){a="web-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);
+  localStorage.setItem(CHAVE_APARELHO,a)}return a}
+function plataforma(){const u=navigator.userAgent||"";
+ if(/iPhone|iPad|iPod/i.test(u))return "iphone";
+ if(/Android/i.test(u))return "android";return "computador"}
+let aplicandoNuvem=false,nuvenTimer=null,statusNuvem="",msgAtivacao="";
+const salvar=()=>{if(!aplicandoNuvem)D._atualizadoEm=new Date().toISOString();
+ localStorage.setItem(CHAVE,JSON.stringify(D));agendarEnvioNuvem()};
+async function chamarGestao(rota,corpo){
+ const r=await fetch(WORKER+rota,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});
+ let j={};try{j=await r.json()}catch(e){}
+ return{status:r.status,ok:r.ok&&j.ok!==false,json:j,
+  erro:j.erro||j.mensagem||("O servidor respondeu "+r.status+". Tente de novo.")}}
+function guardarSessao(email,chave,json){const j=json||{};
+ const usados=typeof j.aparelhosUsados==="number"?j.aparelhosUsados:
+  (Array.isArray(j.aparelhos)?j.aparelhos.length:(sessao?sessao.aparelhosUsados:null));
+ sessao={email:email,chave:chave,igreja:j.igreja||j.nomeIgreja||D.gestao_nome_igreja||"",
+  aparelhosUsados:usados,limiteAparelhos:j.limiteAparelhos||j.limite||3,
+  ativadoEm:(sessao&&sessao.ativadoEm)||new Date().toISOString()};
+ if(sessao.igreja&&!D.gestao_nome_igreja)D.gestao_nome_igreja=sessao.igreja;
+ localStorage.setItem(CHAVE_SESSAO,JSON.stringify(sessao));
+ localStorage.setItem(CHAVE,JSON.stringify(D))}
+function authGestao(){return{email:sessao.email,chave:sessao.chave,aparelho:aparelhoId(),plataforma:plataforma()}}
+/* ---- nuvem da Gestao: so chaves gestao_*; vazio nunca apaga bom ---- */
+const LISTAS_NUVEM=["gestao_financeiro","gestao_escalas","gestao_escala_voluntarios","gestao_aniversarios","gestao_eventos","gestao_ebd","gestao_equipe","gestao_pessoas"];
+function dadosParaNuvem(){const o={};Object.keys(D).forEach(k=>{if(k.startsWith("gestao_"))o[k]=D[k]});
+ o._atualizadoEm=D._atualizadoEm||"";return o}
+function dadosVaziosGestao(d){if(!d||typeof d!=="object")return true;
+ const temLista=LISTAS_NUVEM.some(k=>Array.isArray(d[k])&&d[k].length>0);
+ const temMeta=d.gestao_metas&&Object.values(d.gestao_metas).some(v=>+v>0);
+ const temTexto=["gestao_whatsapp_igreja","gestao_pastor_nome"].some(k=>String(d[k]||"").trim());
+ return !temLista&&!temMeta&&!temTexto}
+function aplicarDadosNuvem(dados,atualizadoEm){aplicandoNuvem=true;
+ Object.keys(dados||{}).forEach(k=>{if(k.startsWith("gestao_"))D[k]=dados[k]});
+ delete D.codigo_igreja;
+ D.gestao_pessoas=D.gestao_pessoas||[];D.gestao_metas=D.gestao_metas||{};D.gestao_whatsapp_igreja=D.gestao_whatsapp_igreja||"";
+ D._atualizadoEm=atualizadoEm||(dados&&dados._atualizadoEm)||D._atualizadoEm||"";
+ localStorage.setItem(CHAVE,JSON.stringify(D));aplicandoNuvem=false}
+function agendarEnvioNuvem(){if(!sessao||aplicandoNuvem)return;
+ clearTimeout(nuvenTimer);nuvenTimer=setTimeout(()=>enviarNuvem(false),1500)}
+async function baixarNuvem(manual){if(!sessao)return;
+ try{const r=await chamarGestao("/gestao/nuvem/baixar",authGestao());
+  if(!r.ok){statusNuvem="☁️ Nuvem: "+r.erro;if(manual)alert(r.erro);render();return}
+  const dados=r.json.dados||{},quando=r.json.atualizadoEm||dados._atualizadoEm||"";
+  const nuvemVazia=dadosVaziosGestao(dados),localVazio=dadosVaziosGestao(D);
+  if(nuvemVazia&&!localVazio){statusNuvem="☁️ A nuvem estava vazia; seus dados daqui foram mantidos e enviados para a nuvem.";
+   await enviarNuvem(false,true);render();return}
+  if(nuvemVazia&&localVazio){statusNuvem="☁️ Nuvem ligada. Cadastre o primeiro visitante e os dados sobem sozinhos.";render();return}
+  if(localVazio||manual||(quando&&quando>(D._atualizadoEm||""))){
+   if(manual&&!localVazio&&!confirm("Baixar da nuvem e trocar os dados deste aparelho pelos da nuvem?"))return;
+   aplicarDadosNuvem(dados,quando);
+   statusNuvem="☁️ Dados baixados da nuvem"+(quando?" ("+new Date(quando).toLocaleString("pt-BR")+").":".");
+   render();return}
+  statusNuvem="☁️ Nuvem conferida: este aparelho está mais novo, nada foi apagado.";
+  await enviarNuvem(false,true);render();
+ }catch(e){statusNuvem="☁️ Sem internet agora: trabalhando neste aparelho; sincroniza quando a internet voltar.";
+  if(manual)alert(statusNuvem);render()}}
+async function enviarNuvem(manual,jaConferiu){if(!sessao)return;
+ if(dadosVaziosGestao(D)){statusNuvem="☁️ Envio segurado: este aparelho está vazio e a nuvem não será apagada. Use BAIXAR DA NUVEM.";
+  if(manual)alert(statusNuvem);render();return}
+ try{
+  if(manual&&!jaConferiu){const b=await chamarGestao("/gestao/nuvem/baixar",authGestao());
+   if(b.ok&&!dadosVaziosGestao(b.json.dados)&&
+    !confirm("Enviar os dados deste aparelho para a nuvem, trocando os que estão lá?"))return}
+  const r=await chamarGestao("/gestao/nuvem/enviar",
+   Object.assign(authGestao(),{dados:dadosParaNuvem(),atualizadoEm:D._atualizadoEm||new Date().toISOString(),versao:1}));
+  if(!r.ok){statusNuvem="☁️ Nuvem: "+r.erro;if(manual)alert(r.erro)}
+  else statusNuvem="☁️ Dados enviados para a nuvem às "+new Date().toLocaleTimeString("pt-BR")+".";
+ }catch(e){statusNuvem="☁️ Sem internet agora: os dados ficam neste aparelho e sobem quando a internet voltar.";
+  if(manual)alert(statusNuvem)}
+ render()}
+async function validarSessao(){if(!sessao)return;
+ try{const r=await chamarGestao("/gestao/validar",authGestao());
+  if(r.ok){guardarSessao(sessao.email,sessao.chave,r.json);await baixarNuvem(false);return}
+  if(r.status===403||r.status===401){const m=r.erro;sessao=null;
+   localStorage.removeItem(CHAVE_SESSAO);msgAtivacao="⚠️ "+m;tela="inicio";render();return}
+  statusNuvem="☁️ Não consegui conferir a ativação agora ("+r.erro+"). Você continua usando neste aparelho.";
+  render();
+ }catch(e){statusNuvem="☁️ Sem internet agora: você continua usando neste aparelho; a nuvem sincroniza depois.";render()}}
+async function ativarGestao(){const email=($("#atEmail").value||"").trim().toLowerCase();
+ const chave=($("#atChave").value||"").trim().toUpperCase();
+ const igreja=($("#atIgreja").value||"").trim();
+ if(!email||email.indexOf("@")<0)return alert("Digite o e-mail usado na compra.");
+ if(!/^GESTAO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(chave))
+  return alert("Confira a chave: ela é no formato GESTAO-XXXX-XXXX, igual à que chegou no e-mail da compra.");
+ const btn=$("#btnAtivar");btn.disabled=true;btn.textContent="ATIVANDO...";
+ try{const r=await chamarGestao("/gestao/ativar",
+   {email:email,chave:chave,igreja:igreja,aparelho:aparelhoId(),plataforma:plataforma()});
+  if(!r.ok){msgAtivacao="⚠️ "+r.erro;render();return}
+  if(igreja)D.gestao_nome_igreja=igreja;
+  guardarSessao(email,chave,r.json);msgAtivacao="";
+  statusNuvem="✅ Ativado neste aparelho. Conferindo a nuvem...";
+  tela="inicio";render();await baixarNuvem(false);
+ }catch(e){msgAtivacao="⚠️ Sem internet ou servidor indisponível agora. Confira a internet e tente de novo.";
+  render()}}
+async function recuperarGestao(){const email=($("#atEmail").value||"").trim().toLowerCase();
+ if(!email||email.indexOf("@")<0)return alert("Digite primeiro o e-mail usado na compra, depois toque em recuperar.");
+ const btn=$("#btnRecuperar");btn.disabled=true;btn.textContent="ENVIANDO...";
+ try{const r=await chamarGestao("/gestao/recuperar",{email:email});
+  msgAtivacao="📧 "+(r.json.mensagem||"Se este e-mail tiver uma compra ativa da Gestão Igreja Viva, a chave foi reenviada para ele. Confira a caixa de entrada e o spam.");
+ }catch(e){msgAtivacao="⚠️ Sem internet ou servidor indisponível agora. Tente de novo daqui a pouco."}
+ render()}
+function sairAparelho(){if(!confirm("Sair da Gestão só neste aparelho? Os dados continuam na nuvem e nos outros aparelhos. Para ativar aqui de novo, digite e-mail e chave."))return;
+ sessao=null;localStorage.removeItem(CHAVE_SESSAO);msgAtivacao="";tela="inicio";render()}
+function telaAtivacao(){return `
+ <section class="card"><h2>🔑 ATIVAR A GESTÃO IGREJA VIVA</h2>
+  <p>Pagamento <b>único de R$ 25, sem renovação</b>. Depois da compra, a sua chave individual chega no e-mail. A mesma chave funciona em <b>até 3 aparelhos</b> da sua igreja — por exemplo, o Android do pastor, o computador da secretaria e o iPhone.</p>
+  ${msgAtivacao?`<div class="status">${esc(msgAtivacao)}</div>`:""}
+  <label>Nome da sua igreja</label>
+  <input id="atIgreja" placeholder="Ex.: Igreja Batista da Família" value="${esc(D.gestao_nome_igreja||"")}" autocomplete="organization">
+  <label>E-mail usado na compra</label>
+  <input id="atEmail" type="email" placeholder="Ex.: pastor@igreja.com" autocomplete="email" autocapitalize="none">
+  <label>Sua chave de ativação</label>
+  <input id="atChave" placeholder="GESTAO-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button class="btn" id="btnAtivar" onclick="ativarGestao()">✅ ATIVAR NESTE APARELHO</button>
+  <button class="btn sec" id="btnRecuperar" onclick="recuperarGestao()">📧 JÁ COMPREI E NÃO RECEBI / PERDI MINHA CHAVE</button>
+  <p style="margin-top:8px;font-size:14px">Na recuperação, a chave é reenviada só para o e-mail da compra — ela nunca aparece nesta tela. Não repasse sua chave para outra igreja: cada compra tem a sua.</p>
+ </section>
+ <section class="card"><h2>📱 Como usar em cada aparelho</h2>
+  <p><b>Android:</b> baixe o aplicativo <b>Gestão Igreja Viva</b> na Play Store, abra e ative com o mesmo e-mail e a mesma chave.<br>
+  <a class="btn" href="${LINK_PLAY}" target="_blank" rel="noopener">▶️ BAIXAR NA PLAY STORE (Android grátis)</a></p>
+  <p style="margin-top:12px"><b>iPhone:</b> abra este link no Safari, ative com e-mail e chave e depois toque em <b>Compartilhar → Adicionar à Tela de Início</b>. Vira um ícone na tela, igual a aplicativo.</p>
+  <p style="margin-top:12px"><b>Computador/Windows:</b> abra este link no navegador, ative com o mesmo e-mail e a mesma chave e salve nos favoritos. Os dados sincronizam pela nuvem da Gestão entre os aparelhos ativados.</p>
+ </section>
+ <a class="big" style="display:block;text-decoration:none" href="https://emissorabrasaviva.com.br/" target="_blank" rel="noopener">🔥 Quer conhecer os produtos da Emissora Brasa Viva? Clique aqui</a>`}
+function cardContaNuvem(){if(!sessao)return "";
+ const uso=sessao.aparelhosUsados!=null?` • Aparelhos: ${sessao.aparelhosUsados} de ${sessao.limiteAparelhos||3}`:" • Até 3 aparelhos";
+ return `<section class="card"><h2>☁️ SUA CONTA E A NUVEM</h2>
+  <p>Ativado para <b>${esc(sessao.email)}</b>${uso}. Pagamento único de R$ 25, sem renovação. Os dados sincronizam entre Android (Play Store), computador e iPhone com a mesma chave.</p>
+  ${statusNuvem?`<div class="status">${esc(statusNuvem)}</div>`:""}
+  <button class="btn" onclick="baixarNuvem(true)">☁️ BAIXAR DA NUVEM</button>
+  <button class="btn sec" onclick="enviarNuvem(true)">☁️ ENVIAR PARA A NUVEM</button>
+  <button class="btn sec" onclick="sairAparelho()">🚪 SAIR NESTE APARELHO</button>
+  <p style="margin-top:8px;font-size:14px">Aparelho novo e limite cheio (3)? Fale com o suporte para liberar a troca: emissorabrasaviva@gmail.com</p>
+ </section>`}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -145,10 +294,11 @@ function irFunil(e){filtroEtapa=filtroEtapa===e?"":e;tela="funil";render();windo
 function irTrilha(i){trilhaId=i;tela="trilha";render();window.scrollTo(0,0)}
 function render(){
  const app=$("#app");
+ if(!sessao&&tela!=="cadastroVisitante"){app.innerHTML=telaAtivacao();return}
  if(tela==="inicio"){
   const sm=saldoMes();
   app.innerHTML=`
-  <section class="card"><h2>📊 RELATÓRIO DA IGREJA</h2><p>${esc(nomeIgreja())}${D.codigo_igreja?` • Código da igreja: ${esc(D.codigo_igreja)}`:""}</p>
+  <section class="card"><h2>📊 RELATÓRIO DA IGREJA</h2><p>${esc(nomeIgreja())}</p>
    <div class="nums">
     <div class="num"><b>${pessoas().filter(o=>o.etapa==="Membro").length}</b><span>Membros</span></div>
     <div class="num"><b>${visitantesMes()}</b><span>Visitantes do mês</span></div>
@@ -165,9 +315,10 @@ function render(){
   <button class="big" onclick="ir('funil')">🌱 VISITANTES E NOVOS CONVERTIDOS</button>
   <button class="big" onclick="ir('gestao')">🏛️ GESTÃO DA IGREJA</button>
   <a class="big" style="display:block;text-decoration:none" href="https://emissorabrasaviva.com.br/" target="_blank" rel="noopener">🔥 Quer conhecer os produtos da Emissora Brasa Viva? Clique aqui</a>
-  <div class="aviso">📱 No celular: toque em <b>Compartilhar → Adicionar à Tela de Início</b> (iPhone) ou nos <b>três pontinhos → Adicionar à tela inicial</b> (Android). Vira um aplicativo na tela, sem baixar nada.</div>
-  <section class="card"><h2>💾 Levar os dados para outro aparelho</h2>
-   <p>Os dados ficam guardados neste aparelho. Para usar no computador e no celular com os mesmos dados, baixe a cópia aqui e abra no outro aparelho.</p>
+  <div class="aviso">📱 <b>iPhone:</b> Compartilhar → Adicionar à Tela de Início. <b>Computador:</b> salve nos favoritos. <b>Android:</b> use o aplicativo da Play Store com o mesmo e-mail e a mesma chave. <a href="${LINK_PLAY}" target="_blank" rel="noopener" style="color:#ffd94d;font-weight:800">Baixar na Play Store</a></div>
+  ${cardContaNuvem()}
+  <section class="card"><h2>💾 Cópia de segurança dos dados</h2>
+   <p>Além da nuvem, você pode baixar uma cópia dos dados e abrir em outro aparelho ativado, como segurança extra.</p>
    <button class="btn" onclick="baixarCopia()">⬇️ BAIXAR CÓPIA DOS DADOS</button>
    <label> Abrir cópia baixada<input type="file" accept=".json,application/json" onchange="abrirCopia(this)"></label>
   </section>`;
@@ -178,10 +329,8 @@ function render(){
   <section class="card"><h2>🏛️ GESTÃO DA IGREJA</h2>
    <label>Nome da sua igreja</label>
    <input id="nomeIgreja" placeholder="Coloque aqui o nome da sua igreja" value="${esc(D.gestao_nome_igreja)}">
-   <label>Código da sua igreja</label>
-   <input id="codigoIgreja" placeholder="Digite aqui o código da sua igreja" value="${esc(D.codigo_igreja||"")}">
-   <p>O código não vem no link. Ele aparece no aplicativo, depois de baixar e ativar.</p>
-   <button class="btn" onclick="salvarNome()">💾 SALVAR NOME E CÓDIGO DA IGREJA</button>
+   <button class="btn" onclick="salvarNome()">💾 SALVAR NOME DA IGREJA</button>
+   <p style="margin-top:8px">Acesso com e-mail da compra + chave GESTAO, em até 3 aparelhos. Não existe código da igreja nesta versão.</p>
    <p style="margin-top:14px">Entradas do mês: <b class="pos">${brl(sm.e)}</b> • Saídas: <b class="neg">${brl(sm.s)}</b><br><span class="saldo ${sm.saldo>=0?"pos":"neg"}">Saldo do mês: ${brl(sm.saldo)}</span></p>
   </section>
   <div class="grid">
@@ -215,9 +364,9 @@ function render(){
  else if(tela==="relatorios") app.innerHTML=voltarBtn()+relatorios();
  else if(LISTAS[tela]) app.innerHTML=voltarBtn()+formGenerico(tela)+listaGenerica(tela);
 }
-function salvarNome(){D.gestao_nome_igreja=$("#nomeIgreja").value.trim();const c=$("#codigoIgreja");if(c)D.codigo_igreja=c.value.trim().toUpperCase();salvar();alert("Nome e código da igreja salvos.");render()}
-function baixarCopia(){const b=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gestao-igreja-viva-dados.json";a.click()}
-function abrirCopia(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=="object")throw 0;D=Object.assign(D,d);salvar();alert("Cópia aberta. Dados atualizados.");ir("inicio")}catch(e){alert("Arquivo não reconhecido.")}})}
+function salvarNome(){D.gestao_nome_igreja=$("#nomeIgreja").value.trim();salvar();alert("Nome da igreja salvo.");render()}
+function baixarCopia(){const copia=Object.assign({},D);delete copia.codigo_igreja;const b=new Blob([JSON.stringify(copia,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gestao-igreja-viva-dados.json";a.click()}
+function abrirCopia(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=="object")throw 0;Object.keys(d).forEach(k=>{if(k.startsWith("gestao_"))D[k]=d[k]});delete D.codigo_igreja;salvar();alert("Cópia aberta. Dados atualizados.");ir("inicio")}catch(e){alert("Arquivo não reconhecido.")}})}
 function zap(texto){window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank")}
 /* ---------- financeiro ---------- */
 function formFinanceiro(){return `<section class="card"><h2>💰 FINANCEIRO — novo lançamento</h2>
@@ -363,7 +512,7 @@ function telaRetencao(){const ps=pessoas(),total=ps.length;
  const pct=n=>total?Math.floor(n*100/total)+"%":"—";
  const txt=`📈 *Retenção — ${nomeIgreja()}*\nPessoas no funil: ${total}\nVoltaram: ${voltaram} (${pct(voltaram)})\nFicaram: ${ficaram} (${pct(ficaram)})\nMembros: ${membros} (${pct(membros)})\nSe perdendo: ${perdendo} (${pct(perdendo)})\n\nOrigem dos visitantes:\n`+
   ORIGENS.map(orig=>{const n=ps.filter(o=>o.origem===orig).length;return n?`• ${orig}: ${n}`:""}).filter(Boolean).join("\n")+
-  `\n\n"A célula no centro, transformando crescimento em vida." 🙏`;
+  `\n\n"Gestão Igreja Viva — Mais um produto da Emissora Brasa Viva" 🙏`;
  return `<section class="card"><h2>📈 RETENÇÃO DE VISITANTES</h2>
  <p>Não basta receber visitante: é preciso que ele volte e crie raízes. Aqui você vê quantos voltaram, quantos ficaram e quantos estão se perdendo — para agir antes de perder a pessoa.</p>
  ${total?`<p style="margin-top:10px">🌱 Pessoas no funil: <b>${total}</b><br>
@@ -455,6 +604,7 @@ function gerarDocumento(){
  const f=$("#folha");f.innerHTML=html;f.style.display="block";f.scrollIntoView({behavior:"smooth"});
 }
 render();
+validarSessao();
 </script>
 </body>
 </html>
