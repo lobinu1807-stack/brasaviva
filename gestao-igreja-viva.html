@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1633">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gestão Igreja Viva">
+<title>Gestão Igreja Viva</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0a1633,#000 55%);color:#f5edd8;min-height:100vh}
+header{padding:18px 16px 10px;text-align:center}
+header h1{font-size:30px;letter-spacing:1px;color:#e8c766}
+header p{font-size:13px;color:#cdbd8f;margin-top:2px}
+main{max-width:860px;margin:0 auto;padding:10px 14px 90px}
+.card{background:linear-gradient(160deg,#101f47,#05070f);border:2px solid #c9a227;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+.card h2{color:#e8c766;font-size:20px;margin-bottom:8px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.num{background:rgba(255,255,255,.06);border:1px solid rgba(201,162,39,.5);border-radius:14px;padding:12px;text-align:center}
+.num b{display:block;font-size:26px;color:#ffd94d}
+.num span{font-size:13px;color:#e8e0cc}
+.num.red b{color:#ff5a4d}
+button.big{display:block;width:100%;padding:18px 14px;margin:12px 0;border-radius:16px;border:2px solid #c9a227;background:linear-gradient(160deg,#12265c,#05070f);color:#f3d67c;font-size:20px;font-weight:800;cursor:pointer;text-align:left}
+button.big.orange{background:linear-gradient(160deg,#e67e22,#8a3c00);color:#fff;border-color:#ffb066}
+button.big:active{transform:scale(.99)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button.mod{padding:20px 10px;border-radius:16px;border:2px solid rgba(255,255,255,.25);color:#fff;font-size:17px;font-weight:800;cursor:pointer;min-height:86px}
+.mod small{display:block;font-weight:400;font-size:12px;margin-top:4px;opacity:.9}
+.m-azul{background:linear-gradient(160deg,#17408f,#05070f)} .m-laranja{background:linear-gradient(160deg,#e67e22,#7a3400)}
+.m-amarelo{background:linear-gradient(160deg,#e6b800,#7a5c00);color:#1a1400} .m-vermelho{background:linear-gradient(160deg,#c0392b,#5c0f08)}
+.m-verde{background:linear-gradient(160deg,#1e8449,#06301a)} .m-roxo{background:linear-gradient(160deg,#6c3483,#2a0a38)}
+label{display:block;font-size:14px;color:#e8e0cc;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:14px;border-radius:14px;border:2px solid #c9a227;background:linear-gradient(180deg,#12294d,#0b1f4a);color:#fff;font-size:17px;font-weight:600;color-scheme:dark;caret-color:#f2c230}
+input::placeholder,textarea::placeholder{color:#b9c7e6;opacity:1;font-weight:400}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(242,194,48,.55);outline-offset:1px;border-color:#f2c230}
+select option{background:#0e2247;color:#fff}
+input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 60px #0b1f4a inset;caret-color:#f2c230}
+.btn{display:inline-block;padding:14px 18px;border-radius:14px;border:none;background:linear-gradient(160deg,#e8c766,#b8860b);color:#1a1400;font-size:17px;font-weight:800;cursor:pointer;margin:10px 6px 0 0;text-decoration:none}
+.btn.sec{background:#22335f;color:#f3d67c;border:1px solid #c9a227}
+.btn.perigo{background:#c0392b;color:#fff}
+.item{background:rgba(255,255,255,.06);border:1px solid rgba(201,162,39,.45);border-radius:14px;padding:12px;margin:10px 0}
+.item b{font-size:17px;color:#fff}
+.item p{font-size:14px;color:#e8e0cc;margin-top:2px;white-space:pre-wrap}
+.item .acoes button{margin:8px 6px 0 0;padding:9px 13px;border-radius:10px;border:none;font-weight:700;cursor:pointer;background:#22335f;color:#f3d67c}
+.item .acoes button.del{background:#c0392b;color:#fff}
+.hoje{border-color:#ff5a4d!important;background:rgba(192,57,43,.18)}
+.saldo{font-size:22px;font-weight:800}
+.pos{color:#ffd94d}.neg{color:#ff5a4d}
+.voltar{position:sticky;top:0;z-index:5;background:#0a1633;padding:10px 0}
+.voltar button{padding:12px 18px;border-radius:12px;border:1px solid #c9a227;background:#05070f;color:#f3d67c;font-size:16px;font-weight:800;cursor:pointer}
+footer{text-align:center;font-size:12px;color:#8f835f;padding:18px}
+.oculto{display:none!important}
+.aviso{background:rgba(230,184,0,.14);border:1px solid #e6b800;border-radius:14px;padding:12px;font-size:14px;color:#ffe9a8;margin:12px 0}
+/* documento para imprimir */
+#folha{display:none;background:#fff;color:#111;border-radius:8px;padding:28px;margin:14px 0}
+#folha .cert{border:6px double #0a2a5e;outline:2px solid #c9a227;outline-offset:-14px;padding:38px 30px;text-align:center;font-family:Georgia,serif}
+#folha h3{color:#0a2a5e;font-size:26px;letter-spacing:1px}
+#folha .igreja{color:#0a2a5e;font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+#folha .nome{font-size:30px;font-weight:700;margin:16px 0}
+#folha p{font-size:16px;line-height:1.6}
+#folha .assin{margin-top:44px;font-size:15px}
+#folha .linha{width:280px;border-top:1px solid #111;margin:0 auto 6px}
+#folha .cartao{width:340px;max-width:100%;margin:14px auto;border-radius:16px;padding:18px;background:linear-gradient(160deg,#0a1633,#000);color:#f3d67c;border:2px solid #c9a227;text-align:left;font-family:system-ui}
+#folha .cartao b{color:#fff;font-size:19px}
+@media print{body{background:#fff}header,main>*:not(#folha),footer{display:none!important}#folha{display:block!important;margin:0;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>🏛️ GESTÃO IGREJA VIVA</h1><p style="color:#f2c230;font-weight:700">Mais um produto da Emissora Brasa Viva</p><p>Financeiro • Escalas • Documentos • Agenda • EBD • Equipe</p></header>
+<main id="app"></main>
+<footer>Gestão Igreja Viva — Mais um produto da Emissora Brasa Viva<br>Funciona no computador, no iPhone e no Android, pelo mesmo link.</footer>
+<script>
+"use strict";
+const CHAVE="gestao_igreja_viva_v1";
+let D=JSON.parse(localStorage.getItem(CHAVE)||"null")||{gestao_nome_igreja:"",codigo_igreja:"",gestao_financeiro:[],gestao_escalas:[],gestao_aniversarios:[],gestao_eventos:[],gestao_ebd:[],gestao_equipe:[],gestao_pessoas:[],gestao_metas:{},gestao_whatsapp_igreja:""};
+/* Link liberado no APK apos chave + nome da igreja: ?igreja=Nome
+   Nem a chave secreta nem o codigo da igreja vem no link (Clayton, 29/12):
+   o codigo a pessoa digita depois, aqui na pagina, em Gestao da Igreja.
+   Link antigo com &codigo= e ignorado e limpo da barra de endereco. */
+try{const q=new URLSearchParams(location.search);const ig=(q.get("igreja")||"").trim();
+if(ig&&!D.gestao_nome_igreja)D.gestao_nome_igreja=ig;
+if(q.has("codigo")){q.delete("codigo");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():""))}
+localStorage.setItem(CHAVE,JSON.stringify(D));}catch(e){}
+D.gestao_pessoas=D.gestao_pessoas||[];D.gestao_metas=D.gestao_metas||{};D.gestao_whatsapp_igreja=D.gestao_whatsapp_igreja||"";
+const salvar=()=>localStorage.setItem(CHAVE,JSON.stringify(D));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hoje=()=>new Date().toISOString().slice(0,10);
+const brl=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const dataBR=d=>d?d.split("-").reverse().join("/"):"";
+const nomeIgreja=()=>D.gestao_nome_igreja||"Nome da sua igreja";
+let tela="inicio";
+try{const q2=new URLSearchParams(location.search);
+ if(q2.get("cadastro")==="visitante"){tela="cadastroVisitante";window._zapIgreja=(q2.get("zap")||"").replace(/\D/g,"")}}
+catch(e){}
+function ir(t){tela=t;render();window.scrollTo(0,0)}
+function voltarBtn(){return `<div class="voltar"><button onclick="ir('inicio')">← VOLTAR AO INÍCIO</button></div>`}
+function saldoMes(){const m=hoje().slice(0,7);let e=0,s=0;D.gestao_financeiro.forEach(f=>{if((f.data||"").startsWith(m)){f.tipo==="entrada"?e+=+f.valor||0:s+=+f.valor||0}});return{e,s,saldo:e-s}}
+const ETAPAS=["Visitante","Retornou","Aceitou Jesus","Discipulado","Batismo","Membro"];
+const ORIGENS=["Convite de alguém","Rede social","Ação social","Culto temático","Passou na frente da igreja","Outro"];
+const pessoas=()=>D.gestao_pessoas;
+const etapaIdx=o=>Math.max(0,ETAPAS.indexOf(o.etapa));
+function diasDesde(d){if(!d)return null;const a=new Date(d+"T00:00:00"),b=new Date(hoje()+"T00:00:00");return Math.round((b-a)/86400000)}
+const tarefasHoje=()=>pessoas().filter(o=>{const prox=diasDesde(o.proximoContato),pri=diasDesde(o.dataPrimeira);return (prox!==null&&prox>=0)||(pri!==null&&pri>=0&&pri<=1&&!o.ultimoContato)});
+const seteDias=()=>pessoas().filter(o=>{const d=diasDesde(o.dataUltima);return d!==null&&d>=7&&d<=13&&etapaIdx(o)<5});
+const ausentes14=()=>pessoas().filter(o=>{const d=diasDesde(o.dataUltima);return d!==null&&d>=14&&etapaIdx(o)>=1});
+const oracoesPend=()=>pessoas().filter(o=>o.pedidoOracao&&!o.oracaoAtendida);
+const visitantesMes=()=>pessoas().filter(o=>(o.dataPrimeira||"").startsWith(hoje().slice(0,7))).length;
+const batismosMes=()=>pessoas().reduce((n,o)=>n+(o.trilha||[]).filter(t=>t.etapa==="Batismo"&&(t.data||"").startsWith(hoje().slice(0,7))).length,0);
+const voluntariosTotal=()=>new Set([...(D.gestao_escala_voluntarios||[]),...D.gestao_equipe].map(x=>(x.nome||"").trim().toLowerCase()).filter(Boolean)).size;
+const primeiroNome=n=>(n||"").trim().split(" ")[0];
+function mensagemPronta(tipo,o){const nome=primeiroNome(o.nome),ig=nomeIgreja();
+ if(tipo==="boasvindas")return `Olá, ${nome}! 🙏 Aqui é da ${ig}. Foi uma alegria receber você no culto! Você é muito bem-vindo(a) e estamos orando pela sua vida. Se precisar de oração ou de uma visita, é só responder esta mensagem. Deus te abençoe!`;
+ if(tipo==="voltar")return `Olá, ${nome}! Sentimos a sua falta na ${ig}. 🙏 Você é importante para nós e as portas estão abertas. No próximo culto, guarde um lugarzinho para você. Podemos orar por você hoje?`;
+ if(tipo==="aniversario")return `🎂 Feliz aniversário, ${nome}! A família ${ig} celebra a sua vida hoje. "O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e te conceda graça." — Números 6:24-25 🙏`;
+ if(tipo==="falta")return `Olá, ${nome}. Aqui é da ${ig}. Percebemos que você não veio nos últimos cultos e ficamos preocupados com carinho. Está tudo bem? Se precisar de oração, visita ou ajuda, conte com a gente. Você faz falta! 🙏`;
+ return `Olá, ${nome}. Aqui é da ${ig}. Recebemos o seu pedido de oração e já estamos orando por você: "${o.pedidoOracao||""}". Deus está cuidando de tudo. Se quiser conversar ou receber uma visita, responda aqui. 🙏`}
+function zapPessoa(i,tipo){const o=pessoas().find(x=>x.id===i);if(!o)return;const d=(o.telefone||"").replace(/\D/g,"");
+ const dest=d.length>=10?"https://wa.me/"+(d.startsWith("55")?d:"55"+d)+"?text=":"https://wa.me/?text=";
+ window.open(dest+encodeURIComponent(mensagemPronta(tipo,o)),"_blank")}
+function cardPessoa(o,destaque){const dias=diasDesde(o.dataUltima);
+ return `<div class="item ${destaque?"hoje":""}"><b>${destaque?"⚠️ ":"🌱 "}${esc(o.nome)}</b>
+ <p>Etapa: <b>${esc(o.etapa)}</b> • Veio por: ${esc(o.origem||"—")}${o.telefone?" • 📞 "+esc(o.telefone):""}<br>
+ Primeira visita: ${dataBR(o.dataPrimeira)} • Última vez: ${dataBR(o.dataUltima)}${dias>0?` (há ${dias} dias)`:" (hoje)"}${o.responsavel?" • Responsável: "+esc(o.responsavel):""}
+ ${destaque?`<br><b style="color:#ff8a80">${esc(destaque)}</b>`:""}
+ ${o.pedidoOracao&&!o.oracaoAtendida?`<br>🙏 Pedido de oração: ${esc(o.pedidoOracao)}`:""}</p>
+ <div class="acoes">
+ <button onclick="zapPessoa('${o.id}','boasvindas')">💬 Boas-vindas</button>
+ <button onclick="zapPessoa('${o.id}','voltar')">⛪ Voltar</button>
+ <button onclick="zapPessoa('${o.id}','falta')">💛 Falta</button>
+ <button onclick="veioHoje('${o.id}')">✅ Veio hoje</button>
+ ${etapaIdx(o)<5?`<button onclick="avancar('${o.id}')">➡️ ${ETAPAS[etapaIdx(o)+1]}</button>`:""}
+ <button onclick="irTrilha('${o.id}')">🛤️ Trilha</button>
+ <button class="del" onclick="apagar('gestao_pessoas','${o.id}')">Apagar</button>
+ </div></div>`}
+function veioHoje(i){const o=pessoas().find(x=>x.id===i);o.dataUltima=hoje();
+ if(etapaIdx(o)===0){o.etapa="Retornou";(o.trilha=o.trilha||[]).push({etapa:"Retornou",data:hoje(),responsavel:o.responsavel||""})}
+ salvar();render()}
+function avancar(i){const o=pessoas().find(x=>x.id===i);o.etapa=ETAPAS[etapaIdx(o)+1];
+ (o.trilha=o.trilha||[]).push({etapa:o.etapa,data:hoje(),responsavel:o.responsavel||""});salvar();render()}
+let filtroEtapa="",trilhaId="";
+function irFunil(e){filtroEtapa=filtroEtapa===e?"":e;tela="funil";render();window.scrollTo(0,0)}
+function irTrilha(i){trilhaId=i;tela="trilha";render();window.scrollTo(0,0)}
+function render(){
+ const app=$("#app");
+ if(tela==="inicio"){
+  const sm=saldoMes();
+  app.innerHTML=`
+  <section class="card"><h2>📊 RELATÓRIO DA IGREJA</h2><p>${esc(nomeIgreja())}${D.codigo_igreja?` • Código da igreja: ${esc(D.codigo_igreja)}`:""}</p>
+   <div class="nums">
+    <div class="num"><b>${pessoas().filter(o=>o.etapa==="Membro").length}</b><span>Membros</span></div>
+    <div class="num"><b>${visitantesMes()}</b><span>Visitantes do mês</span></div>
+    <div class="num"><b>${tarefasHoje().length+seteDias().length+oracoesPend().length}</b><span>Tarefas de hoje</span></div>
+    <div class="num ${ausentes14().length?"red":""}"><b>${ausentes14().length}</b><span>Faltando 2 semanas</span></div>
+    <div class="num"><b>${oracoesPend().length}</b><span>Orações pendentes</span></div>
+    <div class="num"><b>${D.gestao_equipe.length}</b><span>Equipe</span></div>
+    <div class="num"><b>${D.gestao_escalas.length}</b><span>Escalas</span></div>
+    <div class="num"><b>${D.gestao_aniversarios.length}</b><span>Aniversários</span></div>
+    <div class="num"><b>${D.gestao_eventos.length}</b><span>Eventos</span></div>
+    <div class="num"><b class="${sm.saldo>=0?"pos":"neg"}">${brl(sm.saldo)}</b><span>Saldo do mês</span></div>
+   </div></section>
+  <button class="big orange" onclick="ir('tarefas')">✅ TAREFAS DE HOJE — cuidar de pessoas (${tarefasHoje().length+seteDias().length+oracoesPend().length})</button>
+  <button class="big" onclick="ir('funil')">🌱 VISITANTES E NOVOS CONVERTIDOS</button>
+  <button class="big" onclick="ir('gestao')">🏛️ GESTÃO DA IGREJA</button>
+  <a class="big" style="display:block;text-decoration:none" href="https://emissorabrasaviva.com.br/" target="_blank" rel="noopener">🔥 Quer conhecer os produtos da Emissora Brasa Viva? Clique aqui</a>
+  <div class="aviso">📱 No celular: toque em <b>Compartilhar → Adicionar à Tela de Início</b> (iPhone) ou nos <b>três pontinhos → Adicionar à tela inicial</b> (Android). Vira um aplicativo na tela, sem baixar nada.</div>
+  <section class="card"><h2>💾 Levar os dados para outro aparelho</h2>
+   <p>Os dados ficam guardados neste aparelho. Para usar no computador e no celular com os mesmos dados, baixe a cópia aqui e abra no outro aparelho.</p>
+   <button class="btn" onclick="baixarCopia()">⬇️ BAIXAR CÓPIA DOS DADOS</button>
+   <label> Abrir cópia baixada<input type="file" accept=".json,application/json" onchange="abrirCopia(this)"></label>
+  </section>`;
+ }
+ else if(tela==="gestao"){
+  const sm=saldoMes();
+  app.innerHTML=`${voltarBtn()}
+  <section class="card"><h2>🏛️ GESTÃO DA IGREJA</h2>
+   <label>Nome da sua igreja</label>
+   <input id="nomeIgreja" placeholder="Coloque aqui o nome da sua igreja" value="${esc(D.gestao_nome_igreja)}">
+   <label>Código da sua igreja</label>
+   <input id="codigoIgreja" placeholder="Digite aqui o código da sua igreja" value="${esc(D.codigo_igreja||"")}">
+   <p>O código não vem no link. Ele aparece no aplicativo, depois de baixar e ativar.</p>
+   <button class="btn" onclick="salvarNome()">💾 SALVAR NOME E CÓDIGO DA IGREJA</button>
+   <p style="margin-top:14px">Entradas do mês: <b class="pos">${brl(sm.e)}</b> • Saídas: <b class="neg">${brl(sm.s)}</b><br><span class="saldo ${sm.saldo>=0?"pos":"neg"}">Saldo do mês: ${brl(sm.saldo)}</span></p>
+  </section>
+  <div class="grid">
+   <button class="mod m-verde" onclick="ir('funil')">🌱 VISITANTES<small>funil de cuidado, ninguém esquecido</small></button>
+   <button class="mod m-vermelho" onclick="ir('tarefas')">✅ TAREFAS<small>ligar, visitar, orar hoje</small></button>
+   <button class="mod m-roxo" onclick="ir('metas')">🎯 METAS<small>membros, visitantes, batismos</small></button>
+   <button class="mod m-verde" onclick="ir('mensagens')">💬 MENSAGENS<small>prontas p/ WhatsApp</small></button>
+   <button class="mod m-azul" onclick="ir('qrcode')">📷 QR CODE<small>cadastro na recepção</small></button>
+   <button class="mod m-laranja" onclick="ir('retencao')">📈 RETENÇÃO<small>quantos voltaram e ficaram</small></button>
+   <button class="mod m-azul" onclick="ir('financeiro')">💰 FINANCEIRO<small>dízimos, ofertas e despesas</small></button>
+   <button class="mod m-laranja" onclick="ir('escalas')">🗓️ ESCALAS<small>louvor, recepção, mídia, infantil</small></button>
+   <button class="mod m-amarelo" onclick="ir('aniversarios')">🎂 ANIVERSÁRIOS<small>mensagem pronta p/ enviar</small></button>
+   <button class="mod m-azul" onclick="ir('documentos')">📄 DOCUMENTOS<small>certificados e carteirinha</small></button>
+   <button class="mod m-vermelho" onclick="ir('eventos')">🎉 AGENDA<small>cultos e eventos</small></button>
+   <button class="mod m-verde" onclick="ir('ebd')">📖 EBD<small>escola bíblica dominical</small></button>
+   <button class="mod m-roxo" onclick="ir('equipe')">👥 EQUIPE<small>secretária, tesoureiro, líderes</small></button>
+   <button class="mod m-azul" onclick="ir('relatorios')">📊 RELATÓRIOS<small>tudo numa tela só</small></button>
+  </div>`;
+ }
+
+ else if(tela==="cadastroVisitante") app.innerHTML=cadastroVisitante();
+ else if(tela==="funil") app.innerHTML=voltarBtn()+telaFunil();
+ else if(tela==="tarefas") app.innerHTML=voltarBtn()+telaTarefas();
+ else if(tela==="metas") app.innerHTML=voltarBtn()+telaMetas();
+ else if(tela==="mensagens") app.innerHTML=voltarBtn()+telaMensagens();
+ else if(tela==="qrcode") app.innerHTML=voltarBtn()+telaQR();
+ else if(tela==="retencao") app.innerHTML=voltarBtn()+telaRetencao();
+ else if(tela==="trilha") app.innerHTML=voltarBtn()+telaTrilha();
+ else if(tela==="financeiro") app.innerHTML=voltarBtn()+formFinanceiro()+listaFinanceiro();
+ else if(tela==="documentos") app.innerHTML=voltarBtn()+formDocumentos();
+ else if(tela==="relatorios") app.innerHTML=voltarBtn()+relatorios();
+ else if(LISTAS[tela]) app.innerHTML=voltarBtn()+formGenerico(tela)+listaGenerica(tela);
+}
+function salvarNome(){D.gestao_nome_igreja=$("#nomeIgreja").value.trim();const c=$("#codigoIgreja");if(c)D.codigo_igreja=c.value.trim().toUpperCase();salvar();alert("Nome e código da igreja salvos.");render()}
+function baixarCopia(){const b=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gestao-igreja-viva-dados.json";a.click()}
+function abrirCopia(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=="object")throw 0;D=Object.assign(D,d);salvar();alert("Cópia aberta. Dados atualizados.");ir("inicio")}catch(e){alert("Arquivo não reconhecido.")}})}
+function zap(texto){window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank")}
+/* ---------- financeiro ---------- */
+function formFinanceiro(){return `<section class="card"><h2>💰 FINANCEIRO — novo lançamento</h2>
+ <label>Tipo</label><select id="fTipo"><option value="entrada">Entrada (dízimo / oferta)</option><option value="saida">Saída (despesa)</option></select>
+ <label>Categoria</label><select id="fCat"><option>Dízimo</option><option>Oferta</option><option>Aluguel</option><option>Água / Luz</option><option>Ação social</option><option>Manutenção</option><option>Outro</option></select>
+ <label>Valor (R$)</label><input id="fValor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">
+ <label>Data</label><input id="fData" type="date" value="${hoje()}">
+ <label>Descrição</label><input id="fDesc" placeholder="Ex.: dízimo do culto de domingo">
+ <button class="btn" onclick="addFinanceiro()">➕ LANÇAR</button>
+ <button class="btn sec" onclick="relatorioFinanceiroZap()">📲 ENVIAR RELATÓRIO DO MÊS</button></section>`}
+function addFinanceiro(){const v=parseFloat($("#fValor").value);if(!v||v<=0)return alert("Coloque o valor.");D.gestao_financeiro.unshift({id:id(),tipo:$("#fTipo").value,categoria:$("#fCat").value,valor:v,data:$("#fData").value||hoje(),descricao:$("#fDesc").value.trim()});salvar();render()}
+function listaFinanceiro(){const sm=saldoMes();return `<section class="card"><h2>Lançamentos</h2><p>Entradas do mês <b class="pos">${brl(sm.e)}</b> • Saídas <b class="neg">${brl(sm.s)}</b> • <span class="saldo ${sm.saldo>=0?"pos":"neg"}">${brl(sm.saldo)}</span></p>`+
+ (D.gestao_financeiro.map(f=>`<div class="item"><b class="${f.tipo==="entrada"?"pos":"neg"}">${f.tipo==="entrada"?"+":"−"} ${brl(f.valor)}</b><p>${esc(f.categoria)} • ${dataBR(f.data)}${f.descricao?" • "+esc(f.descricao):""}</p><div class="acoes"><button class="del" onclick="apagar('gestao_financeiro','${f.id}')">Apagar</button></div></div>`).join("")||"<p>Nenhum lançamento ainda.</p>")+"</section>"}
+function relatorioFinanceiroZap(){const sm=saldoMes();zap(`📊 *${nomeIgreja()} — Relatório financeiro do mês*\nEntradas: ${brl(sm.e)}\nSaídas: ${brl(sm.s)}\nSaldo: ${brl(sm.saldo)}`)}
+/* ---------- listas genéricas ---------- */
+const LISTAS={
+ escalas:{chave:"gestao_escalas",titulo:"🗓️ ESCALAS",campos:[["ministerio","Ministério","select:Louvor,Recepção,Mídia,Infantil,Intercessão,Outro"],["nome","Quem está escalado","text"],["data","Data","date"],["horario","Horário","time"]]},
+ aniversarios:{chave:"gestao_aniversarios",titulo:"🎂 ANIVERSÁRIOS",campos:[["nome","Nome","text"],["tipo","Tipo","select:Aniversário,Casamento"],["data","Data","date"],["telefone","Telefone (WhatsApp)","tel"]]},
+ eventos:{chave:"gestao_eventos",titulo:"🎉 AGENDA — Cultos e Eventos",campos:[["nome","Nome do culto / evento","text"],["data","Data","date"],["horario","Horário","time"],["local","Local","text"]]},
+ ebd:{chave:"gestao_ebd",titulo:"📖 EBD — Escola Bíblica Dominical",campos:[["turma","Turma / classe","text"],["professor","Professor(a)","text"],["licao","Lição","text"],["data","Data","date"],["presentes","Quantos presentes","number"]]},
+ equipe:{chave:"gestao_equipe",titulo:"👥 EQUIPE",campos:[["nome","Nome","text"],["funcao","Função","select:Pastor(a),Secretária(o),Tesoureiro(a),Obreiro(a),Outro"],["telefone","Telefone","tel"]]}
+};
+function formGenerico(t){const L=LISTAS[t];return `<section class="card"><h2>${L.titulo}</h2>`+L.campos.map(([k,rot,tipo])=>{
+ if(tipo.startsWith("select:"))return `<label>${rot}</label><select id="g_${k}">`+tipo.slice(7).split(",").map(o=>`<option>${o}</option>`).join("")+"</select>";
+ return `<label>${rot}</label><input id="g_${k}" type="${tipo}" ${tipo==="date"?`value="${hoje()}"`:""}>`}).join("")+
+ `<button class="btn" onclick="addGenerico('${t}')">➕ SALVAR</button></section>`}
+function addGenerico(t){const L=LISTAS[t];const o={id:id()};L.campos.forEach(([k])=>o[k]=$("#g_"+k).value.trim());if(!o[L.campos[0][0]]&&!o.nome)return alert("Preencha o primeiro campo.");D[L.chave].unshift(o);salvar();render()}
+function listaGenerica(t){const L=LISTAS[t];const dd=hoje().slice(5);return `<section class="card"><h2>Cadastrados</h2>`+(D[L.chave].map(o=>{
+ const titulo=o.nome||o.turma||o.ministerio||"—";
+ const det=L.campos.map(([k,rot])=>o[k]?`${rot}: ${k==="data"?dataBR(o[k]):esc(o[k])}`:"").filter(Boolean).join(" • ");
+ const ehHoje=t==="aniversarios"&&(o.data||"").slice(5)===dd;
+ let extra="";
+ if(t==="aniversarios")extra=`<button onclick="msgAniversario('${o.id}')">🎂 Mensagem pronta</button>`;
+ if(t==="escalas"||t==="eventos")extra=`<button onclick="zapItem('${t}','${o.id}')">📲 Enviar no WhatsApp</button>`;
+ return `<div class="item ${ehHoje?"hoje":""}"><b>${esc(titulo)}${ehHoje?" 🎉 É HOJE!":""}</b><p>${det}</p><div class="acoes">${extra}<button class="del" onclick="apagar('${L.chave}','${o.id}')">Apagar</button></div></div>`}).join("")||"<p>Nada cadastrado ainda.</p>")+"</section>"}
+function msgAniversario(i){const o=D.gestao_aniversarios.find(x=>x.id===i);zap(`🎂 Feliz ${o.tipo==="Casamento"?"aniversário de casamento":"aniversário"}, ${o.nome}!\n\n"O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e te conceda graça." — Números 6:24-25\n\nCom carinho, ${nomeIgreja()} 🙏`)}
+function zapItem(t,i){const L=LISTAS[t];const o=D[L.chave].find(x=>x.id===i);zap(`*${nomeIgreja()}*\n`+L.campos.map(([k,rot])=>o[k]?`${rot}: ${k==="data"?dataBR(o[k]):o[k]}`:"").filter(Boolean).join("\n"))}
+function apagar(chave,i){if(!confirm("Apagar mesmo?"))return;D[chave]=D[chave].filter(x=>x.id!==i);salvar();render()}
+/* ---------- pessoas: funil, tarefas, metas, mensagens, QR, retencao ---------- */
+function telaFunil(){const ps=pessoas();
+ const lista=ps.filter(o=>!filtroEtapa||o.etapa===filtroEtapa)
+  .sort((a,b)=>etapaIdx(a)-etapaIdx(b)||a.nome.localeCompare(b.nome));
+ return `<section class="card"><h2>🌱 VISITANTES E NOVOS CONVERTIDOS</h2>
+ <p>Aqui ninguém fica esquecido: cada pessoa que visita entra no funil e você acompanha o caminho dela — visitante, retornou, aceitou Jesus, discipulado, batismo e membro. Toque numa etapa para ver só quem está nela.</p>
+ <label>Nome</label><input id="pNome" placeholder="Nome da pessoa">
+ <label>WhatsApp</label><input id="pTel" type="tel" placeholder="Ex.: 15 99999-9999">
+ <label>Etapa</label><select id="pEtapa">${ETAPAS.map(e=>`<option>${e}</option>`).join("")}</select>
+ <label>Como ela chegou à igreja?</label><select id="pOrigem">${ORIGENS.map(e=>`<option>${e}</option>`).join("")}</select>
+ <label>Primeira visita</label><input id="pPrimeira" type="date" value="${hoje()}">
+ <label>Última vez que veio</label><input id="pUltima" type="date" value="${hoje()}">
+ <label>Quem vai acompanhar?</label><input id="pResp" placeholder="Ex.: Ana da recepção">
+ <label>Pedido de oração (se ela pediu)</label><input id="pOracao" placeholder="Ex.: saúde da mãe">
+ <button class="btn" onclick="addPessoa()">➕ CADASTRAR E ACOMPANHAR</button></section>
+ <section class="card"><h2>Funil de cuidado</h2>
+ ${ETAPAS.map(e=>`<button class="btn ${filtroEtapa===e?"":"sec"}" onclick="irFunil('${e}')">${filtroEtapa===e?"▶ ":""}${e} — ${ps.filter(o=>o.etapa===e).length}</button>`).join("")}
+ ${lista.length?lista.map(o=>cardPessoa(o)).join(""):
+  `<p style="margin-top:10px">Ainda não há ninguém aqui — e tudo bem, é o começo! 🌱 No próximo culto, cadastre quem visitou. Com nome e WhatsApp, as tarefas de acompanhamento nascem sozinhas.</p>`}
+ </section>`}
+function addPessoa(){const n=$("#pNome").value.trim();if(!n)return alert("Escreva o nome da pessoa.");
+ const o={id:id(),nome:n,telefone:$("#pTel").value.trim(),etapa:$("#pEtapa").value,origem:$("#pOrigem").value,
+ dataPrimeira:$("#pPrimeira").value||hoje(),dataUltima:$("#pUltima").value||hoje(),
+ responsavel:$("#pResp").value.trim(),pedidoOracao:$("#pOracao").value.trim(),oracaoAtendida:false,
+ trilha:[{etapa:$("#pEtapa").value,data:hoje(),responsavel:$("#pResp").value.trim()}]};
+ D.gestao_pessoas.push(o);salvar();alert(n+" entrou no acompanhamento. 🙏");render()}
+function secaoTarefa(titulo,explica,lista,vazio,destaqueFn,extraFn){
+ return `<section class="card"><h2>${titulo} (${lista.length})</h2><p>${explica}</p>`+
+ (lista.length?lista.map(o=>cardPessoa(o,destaqueFn?destaqueFn(o):null)+(extraFn?extraFn(o):"")).join("")
+  :`<p>🎉 ${vazio}</p>`)+"</section>"}
+function telaTarefas(){
+ return `<section class="card"><h2>✅ TAREFAS DE HOJE</h2>
+ <p>Cuidar de pessoas é o coração do ministério. Aqui fica quem precisa da sua atenção hoje, para ninguém ficar para trás.</p></section>`+
+ secaoTarefa("📞 Ligar / mandar mensagem hoje","Quem chegou agora precisa sentir que foi percebido. Um áudio carinhoso nas primeiras 24 horas faz a pessoa voltar.",
+  tarefasHoje(),"Ninguém esperando contato hoje. Bom trabalho, pastor!",null,
+  o=>`<button class="btn" onclick="falei('${o.id}')">✔️ JÁ FALEI COM ${esc(primeiroNome(o.nome).toUpperCase())}</button>`)+
+ secaoTarefa("🌱 Faz 7 dias que não volta","Uma semana sem aparecer é o momento certo de chamar de volta, antes que a pessoa esfrie.",
+  seteDias(),"Ninguém nessa situação agora.",o=>`Faz ${diasDesde(o.dataUltima)} dias que não aparece. Mande o convite para voltar. 💛`)+
+ secaoTarefa("⚠️ Faltando há 2 semanas ou mais","Quem some por duas semanas pode estar doente, desanimado ou em luta. Não é cobrança: é visita, oração e amor.",
+  ausentes14(),"Ninguém faltando há 2 semanas. Glória a Deus!",o=>`⚠️ ${diasDesde(o.dataUltima)} dias sem aparecer — ligue ou visite com carinho.`)+
+ secaoTarefa("🙏 Pedidos de oração pendentes","Quem pediu oração está esperando cuidado. Ore, avise a pessoa e marque como atendida quando Deus responder.",
+  oracoesPend(),"Nenhum pedido pendente agora.",null,
+  o=>`<button class="btn" onclick="oracaoAtendida('${o.id}')">🙏 ORAÇÃO ATENDIDA — GLÓRIA A DEUS!</button>`)}
+function falei(i){const o=pessoas().find(x=>x.id===i);o.ultimoContato=hoje();o.proximoContato="";salvar();render()}
+function oracaoAtendida(i){pessoas().find(x=>x.id===i).oracaoAtendida=true;salvar();render()}
+function barraMeta(atual,meta){if(!meta)return "sem meta definida";
+ const cheio=Math.max(0,Math.min(10,Math.floor(atual*10/meta)));
+ return "█".repeat(cheio)+"░".repeat(10-cheio)+` ${atual} de ${meta} (${Math.floor(atual*100/meta)}%)`}
+function telaMetas(){const m=D.gestao_metas;
+ return `<section class="card"><h2>🎯 METAS DE CRESCIMENTO</h2>
+ <p>Meta não é pressão: é direção. Defina números alcançáveis e veja o progresso aqui, sem contar na mão. Os números sobem sozinhos conforme você cadastra e acompanha as pessoas.</p>
+ <p style="margin-top:10px">👥 Membros: <b>${barraMeta(pessoas().filter(o=>o.etapa==="Membro").length,m.membros||0)}</b><br>
+ 🌱 Visitantes neste mês: <b>${barraMeta(visitantesMes(),m.visitantesMes||0)}</b><br>
+ 💧 Batismos neste mês: <b>${barraMeta(batismosMes(),m.batismos||0)}</b><br>
+ 🙌 Voluntários servindo: <b>${barraMeta(voluntariosTotal(),m.voluntarios||0)}</b></p>
+ <label>Meta de membros</label><input id="metaMembros" type="number" value="${m.membros||""}" placeholder="Ex.: 100">
+ <label>Meta de visitantes por mês</label><input id="metaVis" type="number" value="${m.visitantesMes||""}" placeholder="Ex.: 40">
+ <label>Meta de batismos por mês</label><input id="metaBat" type="number" value="${m.batismos||""}" placeholder="Ex.: 5">
+ <label>Meta de voluntários</label><input id="metaVol" type="number" value="${m.voluntarios||""}" placeholder="Ex.: 15">
+ <button class="btn" onclick="salvarMetas()">💾 SALVAR METAS</button>
+ <div class="aviso">Lembrete honesto: o aplicativo organiza e lembra; quem faz crescer é Deus, com oração, Palavra e cuidado. A ferramenta só garante que ninguém se perca no caminho.</div></section>`}
+function salvarMetas(){D.gestao_metas={membros:+$("#metaMembros").value||0,visitantesMes:+$("#metaVis").value||0,
+ batismos:+$("#metaBat").value||0,voluntarios:+$("#metaVol").value||0};salvar();
+ alert("Metas salvas. Que Deus abençoe o crescimento da igreja! 🙏");render()}
+function telaMensagens(){const ps=[...pessoas()].sort((a,b)=>a.nome.localeCompare(b.nome));
+ if(!ps.length)return `<section class="card"><h2>💬 MENSAGENS PRONTAS</h2>
+ <p>Cadastre a primeira pessoa no funil para liberar as mensagens de boas-vindas, convite para voltar, aniversário, falta no culto e pedido de oração, prontas para enviar.</p>
+ <button class="btn" onclick="ir('funil')">🌱 CADASTRAR VISITANTE</button></section>`;
+ const dd=hoje().slice(5);
+ const aniv=D.gestao_aniversarios.filter(o=>(o.data||"").slice(5)===dd);
+ return `<section class="card"><h2>💬 MENSAGENS PRONTAS</h2>
+ <p>Escolha a pessoa e o tipo: a mensagem sai pronta, com o nome dela e da sua igreja, direto no WhatsApp dela. Você só confere e envia.</p>
+ <label>Para quem?</label><select id="msgQuem">${ps.map(o=>`<option value="${o.id}">${esc(o.nome)}</option>`).join("")}</select>
+ ${[["boasvindas","🙏 BOAS-VINDAS — chegou agora"],["voltar","⛪ CONVITE PARA VOLTAR"],
+    ["aniversario","🎂 ANIVERSÁRIO"],["falta","💛 SENTIMOS SUA FALTA"],
+    ["oracao","🙏 PEDIDO DE ORAÇÃO — estamos orando"]]
+   .map(([k,r])=>`<button class="btn" onclick="zapPessoa(document.querySelector('#msgQuem').value,'${k}')">${r}</button>`).join("")}
+ </section>`+(aniv.length?`<section class="card"><h2>🎉 Aniversariantes de hoje</h2>`+
+  aniv.map(o=>`<button class="btn" onclick="zapAniv('${o.id}')">🎂 PARABÉNS PARA ${esc(o.nome.toUpperCase())}</button>`).join("")+"</section>":"")}
+function zapAniv(i){const o=D.gestao_aniversarios.find(x=>x.id===i);
+ zapPessoaFake(o)}
+function zapPessoaFake(o){const d=(o.telefone||"").replace(/\D/g,"");
+ const dest=d.length>=10?"https://wa.me/"+(d.startsWith("55")?d:"55"+d)+"?text=":"https://wa.me/?text=";
+ window.open(dest+encodeURIComponent(mensagemPronta("aniversario",o)),"_blank")}
+function telaTrilha(){const o=pessoas().find(x=>x.id===trilhaId);
+ if(!o)return `<section class="card"><p>Pessoa não encontrada.</p></section>`;
+ const por={};(o.trilha||[]).forEach(t=>por[t.etapa]=t);
+ return `<section class="card"><h2>🛤️ TRILHA DE ${esc(primeiroNome(o.nome).toUpperCase())}</h2>
+ <p>A caminhada da fé tem passos. Registre quando cada etapa aconteceu e quem acompanhou. Etapa atual: <b>${esc(o.etapa)}</b>.</p>
+ ${ETAPAS.map((e,i)=>{const t=por[e];const feita=!!t||etapaIdx(o)>=i;
+  return `<label>${feita?"✅":"⬜"} ${e} — data</label>
+  <input id="trData${i}" type="date" value="${t?t.data:""}">
+  <label>Quem acompanhou?</label>
+  <input id="trResp${i}" value="${esc(t?t.responsavel:(o.responsavel||""))}">`}).join("")}
+ <button class="btn" onclick="salvarTrilha('${o.id}')">💾 SALVAR TRILHA</button></section>`}
+function salvarTrilha(i){const o=pessoas().find(x=>x.id===i);const nova=[];let maior=-1;
+ ETAPAS.forEach((e,idx)=>{const d=$("#trData"+idx).value;
+  if(d){nova.push({etapa:e,data:d,responsavel:$("#trResp"+idx).value.trim()});maior=idx}});
+ o.trilha=nova;if(maior>=0)o.etapa=ETAPAS[maior];salvar();
+ alert("Trilha salva. Que Deus abençoe essa caminhada! 🙏");render()}
+function telaRetencao(){const ps=pessoas(),total=ps.length;
+ const voltaram=ps.filter(o=>etapaIdx(o)>=1).length,ficaram=ps.filter(o=>etapaIdx(o)>=2).length,
+ membros=ps.filter(o=>etapaIdx(o)===5).length,
+ perdendo=ps.filter(o=>{const d=diasDesde(o.dataUltima);return d!==null&&d>=30&&etapaIdx(o)<=1}).length;
+ const pct=n=>total?Math.floor(n*100/total)+"%":"—";
+ const txt=`📈 *Retenção — ${nomeIgreja()}*\nPessoas no funil: ${total}\nVoltaram: ${voltaram} (${pct(voltaram)})\nFicaram: ${ficaram} (${pct(ficaram)})\nMembros: ${membros} (${pct(membros)})\nSe perdendo: ${perdendo} (${pct(perdendo)})\n\nOrigem dos visitantes:\n`+
+  ORIGENS.map(orig=>{const n=ps.filter(o=>o.origem===orig).length;return n?`• ${orig}: ${n}`:""}).filter(Boolean).join("\n")+
+  `\n\n"A célula no centro, transformando crescimento em vida." 🙏`;
+ return `<section class="card"><h2>📈 RETENÇÃO DE VISITANTES</h2>
+ <p>Não basta receber visitante: é preciso que ele volte e crie raízes. Aqui você vê quantos voltaram, quantos ficaram e quantos estão se perdendo — para agir antes de perder a pessoa.</p>
+ ${total?`<p style="margin-top:10px">🌱 Pessoas no funil: <b>${total}</b><br>
+ ↩️ Voltaram: <b>${voltaram} (${pct(voltaram)})</b><br>
+ ✝️ Ficaram (aceitaram Jesus em diante): <b>${ficaram} (${pct(ficaram)})</b><br>
+ 👥 Já são membros: <b>${membros} (${pct(membros)})</b><br>
+ ⚠️ Se perdendo (30+ dias sem voltar): <b style="color:#ff5a4d">${perdendo} (${pct(perdendo)})</b></p>
+ <p>Leitura simples: se muitos visitam e poucos voltam, reforce o contato em 24 horas. Se voltam mas não ficam, aproxime no discipulado. Quem está se perdendo aparece nas Tarefas de Hoje.</p>`
+ :`<p style="margin-top:10px">Ainda sem números — cadastre os visitantes do próximo culto e este relatório nasce sozinho. 🌱</p>`}
+ </section>
+ <section class="card"><h2>🧭 De onde os visitantes vêm</h2>
+ <p>Saber a origem mostra onde vale investir.</p>
+ ${ORIGENS.map(orig=>{const n=ps.filter(o=>o.origem===orig).length;
+   return n?`<p>${esc(orig)}: <b>${n} pessoa(s) (${pct(n)})</b></p>`:""}).join("")||"<p>Sem cadastros ainda.</p>"}
+ <button class="btn" onclick="zap(${JSON.stringify(txt)})">📲 ENVIAR ESTE RELATÓRIO</button>
+ <button class="btn sec" onclick="ir('tarefas')">✅ VER TAREFAS DE HOJE</button></section>`}
+function linkCadastro(){const zapIgreja=(D.gestao_whatsapp_igreja||"").replace(/\D/g,"");
+ return location.origin+location.pathname+"?igreja="+encodeURIComponent(D.gestao_nome_igreja||"")+
+  "&cadastro=visitante"+(zapIgreja?"&zap="+zapIgreja:"")}
+function telaQR(){const link=linkCadastro();
+ return `<section class="card"><h2>📷 QR CODE DE CADASTRO</h2>
+ <p>Imprima este código e coloque na recepção. O visitante aponta a câmera, preenche nome e WhatsApp em segundos e já entra no seu acompanhamento — sem ficha de papel se perdendo.</p>
+ <label>WhatsApp da igreja (para receber o cadastro)</label>
+ <input id="zapIgreja" type="tel" value="${esc(D.gestao_whatsapp_igreja||"")}" placeholder="Ex.: 15 99999-9999">
+ <button class="btn" onclick="salvarZapIgreja()">💾 SALVAR WHATSAPP DA IGREJA</button>
+ <div style="text-align:center;margin:16px 0;background:#fff;border-radius:16px;padding:16px">
+ <img alt="QR Code de cadastro de visitante" width="280" height="280"
+  src="https://api.qrserver.com/v1/create-qr-code/?size=560x560&margin=10&data=${encodeURIComponent(link)}">
+ </div>
+ <p>📱 Aponte a câmera para testar: abre o cadastro simples de visitante da ${esc(nomeIgreja())}.</p>
+ <button class="btn sec" onclick="window.print()">🖨️ IMPRIMIR O QR CODE</button>
+ <div class="aviso">Dica de recepção: deixe o código impresso perto da porta, com a frase "Seja bem-vindo! Cadastre-se aqui em 30 segundos". Quem se cadastra no primeiro culto tem muito mais chance de voltar.</div>
+ </section>`}
+function salvarZapIgreja(){D.gestao_whatsapp_igreja=$("#zapIgreja").value.trim();salvar();
+ alert("WhatsApp da igreja salvo.");render()}
+function cadastroVisitante(){
+ return `<section class="card"><h2>🙏 SEJA BEM-VINDO(A)!</h2>
+ <p>Que alegria receber você na <b>${esc(nomeIgreja())}</b>! Preencha em 30 segundos para a gente cuidar de você, orar pela sua vida e te avisar dos próximos cultos.</p>
+ <label>Seu nome</label><input id="cvNome" placeholder="Como podemos te chamar?">
+ <label>Seu WhatsApp</label><input id="cvTel" type="tel" placeholder="Ex.: 15 99999-9999">
+ <label>Como você chegou até nós?</label><select id="cvOrigem">${ORIGENS.map(e=>`<option>${e}</option>`).join("")}</select>
+ <label>Pedido de oração (opcional)</label><textarea id="cvOracao" rows="3" placeholder="Podemos orar por você?"></textarea>
+ <button class="btn" onclick="enviarCadastroVisitante()">💬 ENVIAR MEU CADASTRO NO WHATSAPP</button>
+ <p style="margin-top:8px;font-size:14px">Ao enviar, abre o WhatsApp com seus dados prontos: é só apertar enviar. Seus dados vão só para a igreja.</p>
+ </section>`}
+function enviarCadastroVisitante(){const nome=$("#cvNome").value.trim(),tel=$("#cvTel").value.trim();
+ if(!nome||!tel)return alert("Preencha seu nome e WhatsApp, por favor.");
+ const msg=`🙏 *Cadastro de visitante — ${nomeIgreja()}*\nNome: ${nome}\nWhatsApp: ${tel}\nComo cheguei: ${$("#cvOrigem").value}`+
+  ($("#cvOracao").value.trim()?`\nPedido de oração: ${$("#cvOracao").value.trim()}`:"")+
+  `\n\nQuero ser acompanhado(a) pela igreja. Deus abençoe!`;
+ const zapIgreja=(window._zapIgreja||"").replace(/\D/g,"");
+ const dest=zapIgreja?"https://wa.me/"+(zapIgreja.startsWith("55")?zapIgreja:"55"+zapIgreja)+"?text="
+  :"https://wa.me/?text=";
+ window.open(dest+encodeURIComponent(msg),"_blank")}
+/* ---------- relatórios ---------- */
+function relatorios(){const sm=saldoMes();const txt=`📊 *RELATÓRIO — ${nomeIgreja()}*\nFinanceiro do mês: entradas ${brl(sm.e)} • saídas ${brl(sm.s)} • saldo ${brl(sm.saldo)}\nMembros: ${pessoas().filter(o=>o.etapa==='Membro').length} • Visitantes do mês: ${visitantesMes()} • Faltando 2 semanas: ${ausentes14().length}\nEquipe: ${D.gestao_equipe.length} • Escalas: ${D.gestao_escalas.length} • Eventos: ${D.gestao_eventos.length} • EBD: ${D.gestao_ebd.length} • Aniversários: ${D.gestao_aniversarios.length}`;
+ return `<section class="card"><h2>📊 RELATÓRIOS</h2><p style="white-space:pre-wrap">${esc(txt.replace(/\*/g,""))}</p>
+ <button class="btn" onclick="zap(${JSON.stringify(txt)})">📲 ENVIAR RELATÓRIO</button></section>`}
+/* ---------- documentos ---------- */
+function formDocumentos(){return `<section class="card"><h2>📄 DOCUMENTOS</h2>
+ <label>Documento</label><select id="dTipo" onchange="render()">
+  <option value="batismo">Certificado de Batismo</option>
+  <option value="ebd">Certificado de Escola Bíblica Dominical — Anual (Aprovado)</option>
+  <option value="membro">Certificado de Membro</option>
+  <option value="carteirinha">Carteirinha de Membro — frente e verso</option>
+  <option value="recibo">Recibo</option>
+  <option value="carta">Carta de Recomendação</option></select>
+ <label>Nome da pessoa</label><input id="dNome" list="listaNomes" placeholder="Escolha do cadastro ou escreva">
+ <datalist id="listaNomes">${pessoas().map(m=>`<option value="${esc(m.nome)}">`).join("")}</datalist>
+ <label>Detalhe (ano letivo / desde / valor / destino)</label><input id="dDetalhe" placeholder="Ex.: 2026">
+ <label>Data</label><input id="dData" type="date" value="${hoje()}">
+ <button class="btn" onclick="gerarDocumento()">📄 GERAR DOCUMENTO</button>
+ <button class="btn sec" onclick="window.print()">🖨️ IMPRIMIR / SALVAR PDF</button>
+ <p style="margin-top:8px;font-size:14px">No celular, “Imprimir” também salva em PDF para enviar no WhatsApp.</p></section>
+ <div id="folha"></div>`}
+function gerarDocumento(){
+ const tipo=$("#dTipo").value,nome=$("#dNome").value.trim()||"Nome da pessoa",det=$("#dDetalhe").value.trim(),data=dataBR($("#dData").value||hoje()),ig=nomeIgreja();
+ const assin=`<div class="assin"><div class="linha"></div>Pastor responsável<br>${esc(ig)}<br>${data}</div>`;
+ const cert=(titulo,texto)=>`<div class="cert"><div class="igreja">${esc(ig)}</div><h3>${titulo}</h3><div class="nome">${esc(nome)}</div><p>${texto}</p>${assin}</div>`;
+ let html="";
+ if(tipo==="batismo")html=cert("CERTIFICADO DE BATISMO",`Certificamos que <b>${esc(nome)}</b> desceu às águas do batismo, confessando publicamente a sua fé no Senhor Jesus Cristo, na ${esc(ig)}.<br><i>“Quem crer e for batizado será salvo.” — Marcos 16:16</i>`);
+ else if(tipo==="ebd")html=cert("CERTIFICADO DE ESCOLA BÍBLICA DOMINICAL",`Certificamos que <b>${esc(nome)}</b> concluiu o ano letivo de <b>${esc(det||new Date().getFullYear())}</b> da Escola Bíblica Dominical da ${esc(ig)}, sendo <b>APROVADO(A)</b> por frequência, participação e aproveitamento durante todo o ano.<br><i>“Lâmpada para os meus pés é a tua palavra.” — Salmos 119:105</i>`);
+ else if(tipo==="membro")html=cert("CERTIFICADO DE MEMBRO",`Certificamos que <b>${esc(nome)}</b> é membro em plena comunhão da ${esc(ig)}${det?` desde <b>${esc(det)}</b>`:""}.<br><i>“Assim nós, que somos muitos, somos um só corpo em Cristo.” — Romanos 12:5</i>`);
+ else if(tipo==="carta")html=cert("CARTA DE RECOMENDAÇÃO",`Recomendamos <b>${esc(nome)}</b>, membro da ${esc(ig)},${det?` à ${esc(det)},`:""} como pessoa de bom testemunho cristão. Pedimos que seja recebido(a) com amor no Senhor.`);
+ else if(tipo==="recibo")html=cert("RECIBO",`Recebemos de <b>${esc(nome)}</b> a importância de <b>${esc(det||"R$ ____")}</b>, referente a contribuição para a obra do Senhor na ${esc(ig)}.`);
+ else if(tipo==="carteirinha")html=`
+  <div class="cartao"><div style="letter-spacing:2px;font-size:13px">${esc(ig.toUpperCase())}</div><b>${esc(nome)}</b><p>Membro${det?" • Matrícula "+esc(det):""}<br>Validade: ${data}</p></div>
+  <div class="cartao"><b>Verso</b><p>${esc(nome)}<br>${esc(ig)}<br><i>“Eu sou o bom pastor.” — João 10:11</i></p><p style="margin-top:16px">______________________<br>Pastor responsável<br>${data}</p></div>`;
+ const f=$("#folha");f.innerHTML=html;f.style.display="block";f.scrollIntoView({behavior:"smooth"});
+}
+render();
+</script>
+</body>
+</html>
