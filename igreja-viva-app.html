@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1633">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Igreja Viva">
+<title>Igreja Viva — Gestão e Células</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0a1633,#000 55%);color:#f5edd8;min-height:100vh}
+header{padding:18px 16px 10px;text-align:center}
+header h1{font-size:30px;letter-spacing:1px;color:#e8c766}
+header p{font-size:13px;color:#cdbd8f;margin-top:2px}
+main{max-width:860px;margin:0 auto;padding:10px 14px 90px}
+.card{background:linear-gradient(160deg,#101f47,#05070f);border:2px solid #c9a227;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+.card h2{color:#e8c766;font-size:20px;margin-bottom:8px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.num{background:rgba(255,255,255,.06);border:1px solid rgba(201,162,39,.5);border-radius:14px;padding:12px;text-align:center}
+.num b{display:block;font-size:26px;color:#ffd94d}
+.num span{font-size:13px;color:#e8e0cc}
+.num.red b{color:#ff5a4d}
+button.big{display:block;width:100%;padding:18px 14px;margin:12px 0;border-radius:16px;border:2px solid #c9a227;background:linear-gradient(160deg,#12265c,#05070f);color:#f3d67c;font-size:20px;font-weight:800;cursor:pointer;text-align:left}
+button.big.orange{background:linear-gradient(160deg,#e67e22,#8a3c00);color:#fff;border-color:#ffb066}
+button.big:active{transform:scale(.99)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button.mod{padding:20px 10px;border-radius:16px;border:2px solid rgba(255,255,255,.25);color:#fff;font-size:17px;font-weight:800;cursor:pointer;min-height:86px}
+.mod small{display:block;font-weight:400;font-size:12px;margin-top:4px;opacity:.9}
+.m-azul{background:linear-gradient(160deg,#17408f,#05070f)} .m-laranja{background:linear-gradient(160deg,#e67e22,#7a3400)}
+.m-amarelo{background:linear-gradient(160deg,#e6b800,#7a5c00);color:#1a1400} .m-vermelho{background:linear-gradient(160deg,#c0392b,#5c0f08)}
+.m-verde{background:linear-gradient(160deg,#1e8449,#06301a)} .m-roxo{background:linear-gradient(160deg,#6c3483,#2a0a38)}
+label{display:block;font-size:14px;color:#e8e0cc;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #c9a227;background:#fff;color:#111;font-size:17px}
+.btn{display:inline-block;padding:14px 18px;border-radius:14px;border:none;background:linear-gradient(160deg,#e8c766,#b8860b);color:#1a1400;font-size:17px;font-weight:800;cursor:pointer;margin:10px 6px 0 0;text-decoration:none}
+.btn.sec{background:#22335f;color:#f3d67c;border:1px solid #c9a227}
+.btn.perigo{background:#c0392b;color:#fff}
+.item{background:rgba(255,255,255,.06);border:1px solid rgba(201,162,39,.45);border-radius:14px;padding:12px;margin:10px 0}
+.item b{font-size:17px;color:#fff}
+.item p{font-size:14px;color:#e8e0cc;margin-top:2px;white-space:pre-wrap}
+.item .acoes button{margin:8px 6px 0 0;padding:9px 13px;border-radius:10px;border:none;font-weight:700;cursor:pointer;background:#22335f;color:#f3d67c}
+.item .acoes button.del{background:#c0392b;color:#fff}
+.hoje{border-color:#ff5a4d!important;background:rgba(192,57,43,.18)}
+.saldo{font-size:22px;font-weight:800}
+.pos{color:#ffd94d}.neg{color:#ff5a4d}
+.voltar{position:sticky;top:0;z-index:5;background:#0a1633;padding:10px 0}
+.voltar button{padding:12px 18px;border-radius:12px;border:1px solid #c9a227;background:#05070f;color:#f3d67c;font-size:16px;font-weight:800;cursor:pointer}
+footer{text-align:center;font-size:12px;color:#8f835f;padding:18px}
+.oculto{display:none!important}
+.aviso{background:rgba(230,184,0,.14);border:1px solid #e6b800;border-radius:14px;padding:12px;font-size:14px;color:#ffe9a8;margin:12px 0}
+/* documento para imprimir */
+#folha{display:none;background:#fff;color:#111;border-radius:8px;padding:28px;margin:14px 0}
+#folha .cert{border:6px double #0a2a5e;outline:2px solid #c9a227;outline-offset:-14px;padding:38px 30px;text-align:center;font-family:Georgia,serif}
+#folha h3{color:#0a2a5e;font-size:26px;letter-spacing:1px}
+#folha .igreja{color:#0a2a5e;font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+#folha .nome{font-size:30px;font-weight:700;margin:16px 0}
+#folha p{font-size:16px;line-height:1.6}
+#folha .assin{margin-top:44px;font-size:15px}
+#folha .linha{width:280px;border-top:1px solid #111;margin:0 auto 6px}
+#folha .cartao{width:340px;max-width:100%;margin:14px auto;border-radius:16px;padding:18px;background:linear-gradient(160deg,#0a1633,#000);color:#f3d67c;border:2px solid #c9a227;text-align:left;font-family:system-ui}
+#folha .cartao b{color:#fff;font-size:19px}
+@media print{body{background:#fff}header,main>*:not(#folha),footer{display:none!important}#folha{display:block!important;margin:0;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>⛪ IGREJA VIVA</h1><p>Gestão da Igreja • Células • Culto no Lar • Visita nos Lares</p></header>
+<main id="app"></main>
+<footer>Igreja Viva — Produção Emissora Brasa Viva<br>Funciona no computador, no iPhone e no Android, pelo mesmo link.</footer>
+<script>
+"use strict";
+const CHAVE="igreja_viva_web_v1";
+let D=JSON.parse(localStorage.getItem(CHAVE)||"null")||{gestao_nome_igreja:"",codigo_igreja:"",gestao_financeiro:[],gestao_escalas:[],gestao_aniversarios:[],gestao_eventos:[],gestao_ebd:[],gestao_equipe:[],celulas:[],membros:[],pedidos:[]};
+/* Link liberado no APK apos chave + nome da igreja: ?igreja=Nome
+   Nem a chave secreta nem o codigo da igreja vem no link (Clayton, 29/12):
+   o codigo a pessoa digita depois, aqui na pagina, em Gestao da Igreja.
+   Link antigo com &codigo= e ignorado e limpo da barra de endereco. */
+try{const q=new URLSearchParams(location.search);const ig=(q.get("igreja")||"").trim();
+if(ig&&!D.gestao_nome_igreja)D.gestao_nome_igreja=ig;
+if(q.has("codigo")){q.delete("codigo");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():""))}
+localStorage.setItem(CHAVE,JSON.stringify(D));}catch(e){}
+const salvar=()=>localStorage.setItem(CHAVE,JSON.stringify(D));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hoje=()=>new Date().toISOString().slice(0,10);
+const brl=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const dataBR=d=>d?d.split("-").reverse().join("/"):"";
+const nomeIgreja=()=>D.gestao_nome_igreja||"Nome da sua igreja";
+let tela="inicio";
+function ir(t){tela=t;render();window.scrollTo(0,0)}
+function voltarBtn(){return `<div class="voltar"><button onclick="ir('inicio')">← VOLTAR AO INÍCIO</button></div>`}
+function saldoMes(){const m=hoje().slice(0,7);let e=0,s=0;D.gestao_financeiro.forEach(f=>{if((f.data||"").startsWith(m)){f.tipo==="entrada"?e+=+f.valor||0:s+=+f.valor||0}});return{e,s,saldo:e-s}}
+function faltando(){return D.membros.filter(m=>(m.faltas||0)>=2)}
+function prontas(){return D.celulas.filter(c=>D.membros.filter(m=>m.celulaId===c.id).length>=12)}
+function render(){
+ const app=$("#app");
+ if(tela==="inicio"){
+  const sm=saldoMes();
+  app.innerHTML=`
+  <section class="card"><h2>📊 RELATÓRIO DA IGREJA</h2><p>${esc(nomeIgreja())}${D.codigo_igreja?` • Código da igreja: ${esc(D.codigo_igreja)}`:""}</p>
+   <div class="nums">
+    <div class="num"><b>${D.membros.length}</b><span>Membros</span></div>
+    <div class="num"><b>${D.celulas.length}</b><span>Células</span></div>
+    <div class="num red"><b>${prontas().length}</b><span>Prontas p/ multiplicar (12+)</span></div>
+    <div class="num red"><b>${faltando().length}</b><span>Faltando há 2 semanas</span></div>
+    <div class="num"><b>${D.pedidos.filter(p=>!p.atendida).length}</b><span>Pedidos de oração</span></div>
+    <div class="num"><b class="${sm.saldo>=0?"pos":"neg"}">${brl(sm.saldo)}</b><span>Saldo do mês</span></div>
+   </div></section>
+  <button class="big" onclick="ir('gestao')">🏛️ GESTÃO DA IGREJA</button>
+  <button class="big orange" onclick="ir('celulasMenu')">✝️ ADMINISTRAÇÃO DAS CÉLULAS</button>
+  <div class="aviso">📱 No celular: toque em <b>Compartilhar → Adicionar à Tela de Início</b> (iPhone) ou nos <b>três pontinhos → Adicionar à tela inicial</b> (Android). Vira um aplicativo na tela, sem baixar nada.</div>
+  <section class="card"><h2>💾 Levar os dados para outro aparelho</h2>
+   <p>Os dados ficam guardados neste aparelho. Para usar no computador e no celular com os mesmos dados, baixe a cópia aqui e abra no outro aparelho.</p>
+   <button class="btn" onclick="baixarCopia()">⬇️ BAIXAR CÓPIA DOS DADOS</button>
+   <label> Abrir cópia baixada<input type="file" accept=".json,application/json" onchange="abrirCopia(this)"></label>
+  </section>`;
+ }
+ else if(tela==="gestao"){
+  const sm=saldoMes();
+  app.innerHTML=`${voltarBtn()}
+  <section class="card"><h2>🏛️ GESTÃO DA IGREJA</h2>
+   <label>Nome da sua igreja</label>
+   <input id="nomeIgreja" placeholder="Coloque aqui o nome da sua igreja" value="${esc(D.gestao_nome_igreja)}">
+   <label>Código da sua igreja</label>
+   <input id="codigoIgreja" placeholder="Digite aqui o código da sua igreja" value="${esc(D.codigo_igreja||"")}">
+   <p>O código não vem no link. Ele aparece no aplicativo, depois de baixar e ativar.</p>
+   <button class="btn" onclick="salvarNome()">💾 SALVAR NOME E CÓDIGO DA IGREJA</button>
+   <p style="margin-top:14px">Entradas do mês: <b class="pos">${brl(sm.e)}</b> • Saídas: <b class="neg">${brl(sm.s)}</b><br><span class="saldo ${sm.saldo>=0?"pos":"neg"}">Saldo do mês: ${brl(sm.saldo)}</span></p>
+  </section>
+  <div class="grid">
+   <button class="mod m-azul" onclick="ir('financeiro')">💰 FINANCEIRO<small>dízimos, ofertas e despesas</small></button>
+   <button class="mod m-laranja" onclick="ir('escalas')">🗓️ ESCALAS<small>louvor, recepção, mídia, infantil</small></button>
+   <button class="mod m-amarelo" onclick="ir('aniversarios')">🎂 ANIVERSÁRIOS<small>mensagem pronta p/ enviar</small></button>
+   <button class="mod m-azul" onclick="ir('documentos')">📄 DOCUMENTOS<small>certificados e carteirinha</small></button>
+   <button class="mod m-vermelho" onclick="ir('eventos')">🎉 AGENDA<small>cultos e eventos</small></button>
+   <button class="mod m-verde" onclick="ir('ebd')">📖 EBD<small>escola bíblica dominical</small></button>
+   <button class="mod m-roxo" onclick="ir('equipe')">👥 EQUIPE<small>secretária, tesoureiro, líderes</small></button>
+   <button class="mod m-azul" onclick="ir('relatorios')">📊 RELATÓRIOS<small>tudo numa tela só</small></button>
+  </div>`;
+ }
+ else if(tela==="celulasMenu"){
+  app.innerHTML=`${voltarBtn()}
+  <section class="card"><h2>✝️ ADMINISTRAÇÃO DAS CÉLULAS</h2><p>Células, culto no lar e visita nos lares.</p></section>
+  <div class="grid">
+   <button class="mod m-laranja" onclick="ir('celulas')">🏠 MINHAS CÉLULAS<small>${D.celulas.length} célula(s)</small></button>
+   <button class="mod m-azul" onclick="ir('membros')">👥 MEMBROS<small>${D.membros.length} pessoa(s)</small></button>
+   <button class="mod m-vermelho" onclick="ir('faltando')">⚠️ FALTANDO HÁ 2 SEMANAS<small>${faltando().length} pessoa(s)</small></button>
+   <button class="mod m-roxo" onclick="ir('pedidos')">🙏 PEDIDOS DE ORAÇÃO<small>${D.pedidos.filter(p=>!p.atendida).length} aberto(s)</small></button>
+  </div>`;
+ }
+ else if(tela==="financeiro") app.innerHTML=voltarBtn()+formFinanceiro()+listaFinanceiro();
+ else if(tela==="documentos") app.innerHTML=voltarBtn()+formDocumentos();
+ else if(tela==="relatorios") app.innerHTML=voltarBtn()+relatorios();
+ else if(tela==="celulas") app.innerHTML=voltarBtn()+formCelula()+listaCelulas();
+ else if(tela==="membros") app.innerHTML=voltarBtn()+formMembro()+listaMembros();
+ else if(tela==="faltando") app.innerHTML=voltarBtn()+listaFaltando();
+ else if(tela==="pedidos") app.innerHTML=voltarBtn()+formPedido()+listaPedidos();
+ else if(LISTAS[tela]) app.innerHTML=voltarBtn()+formGenerico(tela)+listaGenerica(tela);
+}
+function salvarNome(){D.gestao_nome_igreja=$("#nomeIgreja").value.trim();const c=$("#codigoIgreja");if(c)D.codigo_igreja=c.value.trim().toUpperCase();salvar();alert("Nome e código da igreja salvos.");render()}
+function baixarCopia(){const b=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="igreja-viva-dados.json";a.click()}
+function abrirCopia(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=="object")throw 0;D=Object.assign(D,d);salvar();alert("Cópia aberta. Dados atualizados.");ir("inicio")}catch(e){alert("Arquivo não reconhecido.")}})}
+function zap(texto){window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank")}
+/* ---------- financeiro ---------- */
+function formFinanceiro(){return `<section class="card"><h2>💰 FINANCEIRO — novo lançamento</h2>
+ <label>Tipo</label><select id="fTipo"><option value="entrada">Entrada (dízimo / oferta)</option><option value="saida">Saída (despesa)</option></select>
+ <label>Categoria</label><select id="fCat"><option>Dízimo</option><option>Oferta</option><option>Aluguel</option><option>Água / Luz</option><option>Ação social</option><option>Manutenção</option><option>Outro</option></select>
+ <label>Valor (R$)</label><input id="fValor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">
+ <label>Data</label><input id="fData" type="date" value="${hoje()}">
+ <label>Descrição</label><input id="fDesc" placeholder="Ex.: dízimo do culto de domingo">
+ <button class="btn" onclick="addFinanceiro()">➕ LANÇAR</button>
+ <button class="btn sec" onclick="relatorioFinanceiroZap()">📲 ENVIAR RELATÓRIO DO MÊS</button></section>`}
+function addFinanceiro(){const v=parseFloat($("#fValor").value);if(!v||v<=0)return alert("Coloque o valor.");D.gestao_financeiro.unshift({id:id(),tipo:$("#fTipo").value,categoria:$("#fCat").value,valor:v,data:$("#fData").value||hoje(),descricao:$("#fDesc").value.trim()});salvar();render()}
+function listaFinanceiro(){const sm=saldoMes();return `<section class="card"><h2>Lançamentos</h2><p>Entradas do mês <b class="pos">${brl(sm.e)}</b> • Saídas <b class="neg">${brl(sm.s)}</b> • <span class="saldo ${sm.saldo>=0?"pos":"neg"}">${brl(sm.saldo)}</span></p>`+
+ (D.gestao_financeiro.map(f=>`<div class="item"><b class="${f.tipo==="entrada"?"pos":"neg"}">${f.tipo==="entrada"?"+":"−"} ${brl(f.valor)}</b><p>${esc(f.categoria)} • ${dataBR(f.data)}${f.descricao?" • "+esc(f.descricao):""}</p><div class="acoes"><button class="del" onclick="apagar('gestao_financeiro','${f.id}')">Apagar</button></div></div>`).join("")||"<p>Nenhum lançamento ainda.</p>")+"</section>"}
+function relatorioFinanceiroZap(){const sm=saldoMes();zap(`📊 *${nomeIgreja()} — Relatório financeiro do mês*\nEntradas: ${brl(sm.e)}\nSaídas: ${brl(sm.s)}\nSaldo: ${brl(sm.saldo)}`)}
+/* ---------- listas genéricas ---------- */
+const LISTAS={
+ escalas:{chave:"gestao_escalas",titulo:"🗓️ ESCALAS",campos:[["ministerio","Ministério","select:Louvor,Recepção,Mídia,Infantil,Intercessão,Outro"],["nome","Quem está escalado","text"],["data","Data","date"],["horario","Horário","time"]]},
+ aniversarios:{chave:"gestao_aniversarios",titulo:"🎂 ANIVERSÁRIOS",campos:[["nome","Nome","text"],["tipo","Tipo","select:Aniversário,Casamento"],["data","Data","date"],["telefone","Telefone (WhatsApp)","tel"]]},
+ eventos:{chave:"gestao_eventos",titulo:"🎉 AGENDA — Cultos e Eventos",campos:[["nome","Nome do culto / evento","text"],["data","Data","date"],["horario","Horário","time"],["local","Local","text"]]},
+ ebd:{chave:"gestao_ebd",titulo:"📖 EBD — Escola Bíblica Dominical",campos:[["turma","Turma / classe","text"],["professor","Professor(a)","text"],["licao","Lição","text"],["data","Data","date"],["presentes","Quantos presentes","number"]]},
+ equipe:{chave:"gestao_equipe",titulo:"👥 EQUIPE",campos:[["nome","Nome","text"],["funcao","Função","select:Pastor(a),Secretária(o),Tesoureiro(a),Líder de célula,Obreiro(a),Outro"],["telefone","Telefone","tel"]]}
+};
+function formGenerico(t){const L=LISTAS[t];return `<section class="card"><h2>${L.titulo}</h2>`+L.campos.map(([k,rot,tipo])=>{
+ if(tipo.startsWith("select:"))return `<label>${rot}</label><select id="g_${k}">`+tipo.slice(7).split(",").map(o=>`<option>${o}</option>`).join("")+"</select>";
+ return `<label>${rot}</label><input id="g_${k}" type="${tipo}" ${tipo==="date"?`value="${hoje()}"`:""}>`}).join("")+
+ `<button class="btn" onclick="addGenerico('${t}')">➕ SALVAR</button></section>`}
+function addGenerico(t){const L=LISTAS[t];const o={id:id()};L.campos.forEach(([k])=>o[k]=$("#g_"+k).value.trim());if(!o[L.campos[0][0]]&&!o.nome)return alert("Preencha o primeiro campo.");D[L.chave].unshift(o);salvar();render()}
+function listaGenerica(t){const L=LISTAS[t];const dd=hoje().slice(5);return `<section class="card"><h2>Cadastrados</h2>`+(D[L.chave].map(o=>{
+ const titulo=o.nome||o.turma||o.ministerio||"—";
+ const det=L.campos.map(([k,rot])=>o[k]?`${rot}: ${k==="data"?dataBR(o[k]):esc(o[k])}`:"").filter(Boolean).join(" • ");
+ const ehHoje=t==="aniversarios"&&(o.data||"").slice(5)===dd;
+ let extra="";
+ if(t==="aniversarios")extra=`<button onclick="msgAniversario('${o.id}')">🎂 Mensagem pronta</button>`;
+ if(t==="escalas"||t==="eventos")extra=`<button onclick="zapItem('${t}','${o.id}')">📲 Enviar no WhatsApp</button>`;
+ return `<div class="item ${ehHoje?"hoje":""}"><b>${esc(titulo)}${ehHoje?" 🎉 É HOJE!":""}</b><p>${det}</p><div class="acoes">${extra}<button class="del" onclick="apagar('${L.chave}','${o.id}')">Apagar</button></div></div>`}).join("")||"<p>Nada cadastrado ainda.</p>")+"</section>"}
+function msgAniversario(i){const o=D.gestao_aniversarios.find(x=>x.id===i);zap(`🎂 Feliz ${o.tipo==="Casamento"?"aniversário de casamento":"aniversário"}, ${o.nome}!\n\n"O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e te conceda graça." — Números 6:24-25\n\nCom carinho, ${nomeIgreja()} 🙏`)}
+function zapItem(t,i){const L=LISTAS[t];const o=D[L.chave].find(x=>x.id===i);zap(`*${nomeIgreja()}*\n`+L.campos.map(([k,rot])=>o[k]?`${rot}: ${k==="data"?dataBR(o[k]):o[k]}`:"").filter(Boolean).join("\n"))}
+function apagar(chave,i){if(!confirm("Apagar mesmo?"))return;D[chave]=D[chave].filter(x=>x.id!==i);salvar();render()}
+/* ---------- células / membros / pedidos ---------- */
+function formCelula(){return `<section class="card"><h2>🏠 Nova célula (culto no lar)</h2>
+ <label>Nome da célula</label><input id="cNome" placeholder="Ex.: Célula Casa da Ana">
+ <label>Anfitrião / casa</label><input id="cCasa"><label>Líder</label><input id="cLider">
+ <label>Dia da reunião</label><select id="cDia"><option>Segunda</option><option>Terça</option><option>Quarta</option><option>Quinta</option><option>Sexta</option><option>Sábado</option><option>Domingo</option></select>
+ <label>Horário</label><input id="cHora" type="time">
+ <button class="btn" onclick="addCelula()">➕ SALVAR CÉLULA</button></section>`}
+function addCelula(){const n=$("#cNome").value.trim();if(!n)return alert("Coloque o nome da célula.");D.celulas.push({id:id(),nome:n,casa:$("#cCasa").value.trim(),lider:$("#cLider").value.trim(),dia:$("#cDia").value,hora:$("#cHora").value});salvar();render()}
+function listaCelulas(){return `<section class="card"><h2>Minhas células</h2>`+(D.celulas.map(c=>{const q=D.membros.filter(m=>m.celulaId===c.id).length;return `<div class="item ${q>=12?"hoje":""}"><b>${esc(c.nome)}</b><p>${q} participante(s)${q>=12?" — 🎉 PRONTA PARA MULTIPLICAR!":` — faltam ${12-q} para multiplicar`}<br>${esc(c.dia||"")} ${esc(c.hora||"")}${c.lider?" • Líder: "+esc(c.lider):""}${c.casa?" • Casa: "+esc(c.casa):""}</p><div class="acoes"><button class="del" onclick="apagarCelula('${c.id}')">Apagar</button></div></div>`}).join("")||"<p>Nenhuma célula ainda.</p>")+"</section>"}
+function apagarCelula(i){if(!confirm("Apagar a célula e os membros dela?"))return;D.celulas=D.celulas.filter(c=>c.id!==i);D.membros=D.membros.filter(m=>m.celulaId!==i);salvar();render()}
+function formMembro(){return `<section class="card"><h2>👥 Novo membro / visitante</h2>
+ <label>Nome</label><input id="mNome"><label>Telefone</label><input id="mTel" type="tel">
+ <label>Situação</label><select id="mSit"><option>Membro</option><option>Visitante</option><option>Novo convertido</option></select>
+ <label>Célula</label><select id="mCel"><option value="">Sem célula</option>${D.celulas.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select>
+ <button class="btn" onclick="addMembro()">➕ SALVAR</button></section>`}
+function addMembro(){const n=$("#mNome").value.trim();if(!n)return alert("Coloque o nome.");D.membros.push({id:id(),nome:n,telefone:$("#mTel").value.trim(),situacao:$("#mSit").value,celulaId:$("#mCel").value,faltas:0});salvar();render()}
+function nomeCelula(i){const c=D.celulas.find(x=>x.id===i);return c?c.nome:"Sem célula"}
+function listaMembros(){return `<section class="card"><h2>Membros e acompanhamento</h2><p>Marque a presença da reunião: quem veio zera as faltas; quem faltou soma 1.</p>`+(D.membros.map(m=>`<div class="item"><b>${esc(m.nome)}</b><p>${esc(m.situacao)} • ${esc(nomeCelula(m.celulaId))}${m.telefone?" • "+esc(m.telefone):""} • Faltas seguidas: ${m.faltas||0}</p><div class="acoes"><button onclick="presenca('${m.id}',true)">✅ Veio</button><button onclick="presenca('${m.id}',false)">❌ Faltou</button><button class="del" onclick="apagar('membros','${m.id}')">Apagar</button></div></div>`).join("")||"<p>Ninguém cadastrado ainda.</p>")+"</section>"}
+function presenca(i,veio){const m=D.membros.find(x=>x.id===i);m.faltas=veio?0:(m.faltas||0)+1;salvar();render()}
+function listaFaltando(){return `<section class="card"><h2>⚠️ FALTANDO HÁ 2 SEMANAS</h2><p>Visita nos lares: entre em contato com carinho.</p>`+(faltando().map(m=>`<div class="item hoje"><b>${esc(m.nome)}</b><p>${esc(nomeCelula(m.celulaId))}${m.telefone?" • "+esc(m.telefone):""} • ${m.faltas} faltas seguidas</p><div class="acoes"><button onclick="contato('${m.id}')">📞 REGISTRAR CONTATO</button></div></div>`).join("")||"<p>🎉 Ninguém faltando há 2 semanas. Glória a Deus!</p>")+"</section>"}
+function contato(i){const m=D.membros.find(x=>x.id===i);m.faltas=0;salvar();render()}
+function formPedido(){return `<section class="card"><h2>🙏 Novo pedido de oração</h2>
+ <label>Quem pede</label><input id="pNome"><label>Pedido</label><textarea id="pTexto" rows="3"></textarea>
+ <button class="btn" onclick="addPedido()">➕ SALVAR PEDIDO</button></section>`}
+function addPedido(){const n=$("#pNome").value.trim(),t=$("#pTexto").value.trim();if(!n||!t)return alert("Preencha nome e pedido.");D.pedidos.unshift({id:id(),nome:n,texto:t,atendida:false,data:hoje()});salvar();render()}
+function listaPedidos(){return `<section class="card"><h2>Pedidos de oração</h2>`+(D.pedidos.map(p=>`<div class="item"><b>${esc(p.nome)}${p.atendida?" ✅":""}</b><p>${esc(p.texto)}</p><div class="acoes">${p.atendida?"":`<button onclick="atendida('${p.id}')">🙏 Atendida — Glória a Deus!</button>`}<button class="del" onclick="apagar('pedidos','${p.id}')">Apagar</button></div></div>`).join("")||"<p>Nenhum pedido ainda.</p>")+"</section>"}
+function atendida(i){D.pedidos.find(p=>p.id===i).atendida=true;salvar();render()}
+/* ---------- relatórios ---------- */
+function relatorios(){const sm=saldoMes();const txt=`📊 *RELATÓRIO — ${nomeIgreja()}*\nMembros: ${D.membros.length}\nCélulas: ${D.celulas.length} (prontas p/ multiplicar: ${prontas().length})\nFaltando há 2 semanas: ${faltando().length}\nPedidos de oração abertos: ${D.pedidos.filter(p=>!p.atendida).length}\nFinanceiro do mês: entradas ${brl(sm.e)} • saídas ${brl(sm.s)} • saldo ${brl(sm.saldo)}\nEquipe: ${D.gestao_equipe.length} • Escalas: ${D.gestao_escalas.length} • Eventos: ${D.gestao_eventos.length} • EBD: ${D.gestao_ebd.length} • Aniversários: ${D.gestao_aniversarios.length}`;
+ return `<section class="card"><h2>📊 RELATÓRIOS</h2><p style="white-space:pre-wrap">${esc(txt.replace(/\*/g,""))}</p>
+ <button class="btn" onclick="zap(${JSON.stringify(txt)})">📲 ENVIAR RELATÓRIO</button></section>`}
+/* ---------- documentos ---------- */
+function formDocumentos(){return `<section class="card"><h2>📄 DOCUMENTOS</h2>
+ <label>Documento</label><select id="dTipo" onchange="render()">
+  <option value="batismo">Certificado de Batismo</option>
+  <option value="ebd">Certificado de Escola Bíblica Dominical — Anual (Aprovado)</option>
+  <option value="membro">Certificado de Membro</option>
+  <option value="carteirinha">Carteirinha de Membro — frente e verso</option>
+  <option value="recibo">Recibo</option>
+  <option value="carta">Carta de Recomendação</option></select>
+ <label>Nome da pessoa</label><input id="dNome" list="listaNomes" placeholder="Escolha do cadastro ou escreva">
+ <datalist id="listaNomes">${D.membros.map(m=>`<option value="${esc(m.nome)}">`).join("")}</datalist>
+ <label>Detalhe (ano letivo / desde / valor / destino)</label><input id="dDetalhe" placeholder="Ex.: 2026">
+ <label>Data</label><input id="dData" type="date" value="${hoje()}">
+ <button class="btn" onclick="gerarDocumento()">📄 GERAR DOCUMENTO</button>
+ <button class="btn sec" onclick="window.print()">🖨️ IMPRIMIR / SALVAR PDF</button>
+ <p style="margin-top:8px;font-size:14px">No celular, “Imprimir” também salva em PDF para enviar no WhatsApp.</p></section>
+ <div id="folha"></div>`}
+function gerarDocumento(){
+ const tipo=$("#dTipo").value,nome=$("#dNome").value.trim()||"Nome da pessoa",det=$("#dDetalhe").value.trim(),data=dataBR($("#dData").value||hoje()),ig=nomeIgreja();
+ const assin=`<div class="assin"><div class="linha"></div>Pastor responsável<br>${esc(ig)}<br>${data}</div>`;
+ const cert=(titulo,texto)=>`<div class="cert"><div class="igreja">${esc(ig)}</div><h3>${titulo}</h3><div class="nome">${esc(nome)}</div><p>${texto}</p>${assin}</div>`;
+ let html="";
+ if(tipo==="batismo")html=cert("CERTIFICADO DE BATISMO",`Certificamos que <b>${esc(nome)}</b> desceu às águas do batismo, confessando publicamente a sua fé no Senhor Jesus Cristo, na ${esc(ig)}.<br><i>“Quem crer e for batizado será salvo.” — Marcos 16:16</i>`);
+ else if(tipo==="ebd")html=cert("CERTIFICADO DE ESCOLA BÍBLICA DOMINICAL",`Certificamos que <b>${esc(nome)}</b> concluiu o ano letivo de <b>${esc(det||new Date().getFullYear())}</b> da Escola Bíblica Dominical da ${esc(ig)}, sendo <b>APROVADO(A)</b> por frequência, participação e aproveitamento durante todo o ano.<br><i>“Lâmpada para os meus pés é a tua palavra.” — Salmos 119:105</i>`);
+ else if(tipo==="membro")html=cert("CERTIFICADO DE MEMBRO",`Certificamos que <b>${esc(nome)}</b> é membro em plena comunhão da ${esc(ig)}${det?` desde <b>${esc(det)}</b>`:""}.<br><i>“Assim nós, que somos muitos, somos um só corpo em Cristo.” — Romanos 12:5</i>`);
+ else if(tipo==="carta")html=cert("CARTA DE RECOMENDAÇÃO",`Recomendamos <b>${esc(nome)}</b>, membro da ${esc(ig)},${det?` à ${esc(det)},`:""} como pessoa de bom testemunho cristão. Pedimos que seja recebido(a) com amor no Senhor.`);
+ else if(tipo==="recibo")html=cert("RECIBO",`Recebemos de <b>${esc(nome)}</b> a importância de <b>${esc(det||"R$ ____")}</b>, referente a contribuição para a obra do Senhor na ${esc(ig)}.`);
+ else if(tipo==="carteirinha")html=`
+  <div class="cartao"><div style="letter-spacing:2px;font-size:13px">${esc(ig.toUpperCase())}</div><b>${esc(nome)}</b><p>Membro${det?" • Matrícula "+esc(det):""}<br>Validade: ${data}</p></div>
+  <div class="cartao"><b>Verso</b><p>${esc(nome)}<br>${esc(ig)}<br><i>“Eu sou o bom pastor.” — João 10:11</i></p><p style="margin-top:26px">______________________<br>Assinatura do membro</p><p style="margin-top:16px">______________________<br>Pastor responsável<br>${data}</p></div>`;
+ const f=$("#folha");f.innerHTML=html;f.style.display="block";f.scrollIntoView({behavior:"smooth"});
+}
+render();
+</script>
+</body>
+</html>

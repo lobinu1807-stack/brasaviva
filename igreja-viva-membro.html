@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Igreja Viva — Membro</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Igreja Viva">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#07142b;color:#fff}
+header{padding:22px 16px 8px;text-align:center}h1{margin:0;font-size:28px}header p{color:#f2c230;margin:6px 0}
+main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
+.card{background:#0e2247;border:1px solid #c9a227;border-radius:18px;padding:16px;margin:12px 0}
+h2{margin:0 0 10px;font-size:19px;color:#ffd54f}label{display:block;margin:12px 0 4px;color:#b9c7e6}
+input,select,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid #c9a227;background:#07142b;color:#fff;font-size:17px}
+.big{width:100%;padding:17px;border-radius:18px;border:2px solid #c9a227;background:#16305a;color:#fff;font-size:18px;font-weight:700;margin:8px 0}
+.big.amarelo{background:#f2c230;color:#07142b}.aviso{color:#b9c7e6;line-height:1.45}
+.verso{line-height:1.55;margin:8px 0}.verso b{color:#ffd54f}
+footer{text-align:center;color:#b9c7e6;padding:10px}
+</style>
+</head>
+<body>
+<header><h1>✝️ IGREJA VIVA — MEMBRO</h1><p id="nomeIgreja">Sua igreja</p></header>
+<main>
+<section class="card"><h2>👥 MEU GRUPO</h2>
+<p class="aviso">O código da igreja <b>não vem no link</b>. Digite aqui o código que o seu pastor te passou, depois de baixar/ativar o aplicativo.</p>
+<label>Código da sua igreja</label>
+<input id="codigo" placeholder="Digite aqui o código da sua igreja" autocapitalize="characters">
+<label>Eu sou</label>
+<select id="grupo"><option value="membro">Membro</option><option value="visitante">Visitante</option><option value="novo convertido">Novo convertido</option></select>
+<label>Nome da minha célula (se tiver)</label>
+<input id="celula" placeholder="Ex.: Casa da Ana">
+<button class="big amarelo" onclick="salvarGrupo()">💾 SALVAR MEU GRUPO</button>
+<p class="aviso" id="status"></p></section>
+
+<section class="card"><h2>🙏 PEDIDO DE ORAÇÃO</h2>
+<textarea id="pedido" rows="4" placeholder="Escreva aqui o seu pedido de oração"></textarea>
+<button class="big" onclick="enviarPedido()">💬 ENVIAR NO WHATSAPP</button></section>
+
+<section class="card"><h2>📖 BÍBLIA</h2>
+<label>Livro</label><select id="livro"></select>
+<label>Capítulo</label><select id="capitulo"></select>
+<button class="big" onclick="lerBiblia()">📖 LER</button>
+<div id="textoBiblia"><p class="aviso">Escolha o livro e o capítulo e toque em LER.</p></div></section>
+
+<p class="aviso">📱 No iPhone: toque em <b>Compartilhar → Adicionar à Tela de Início</b>. Vira um aplicativo na tela, sem baixar nada.</p>
+</main>
+<footer>Igreja Viva — Produção Emissora Brasa Viva</footer>
+<script>
+"use strict";
+const CHAVE="igreja_viva_membro_web_v1";
+let D=JSON.parse(localStorage.getItem(CHAVE)||"null")||{igreja:"",codigo:"",grupo:"membro",celula:""};
+/* Link do iPhone (Membro): ?igreja=Nome — sem codigo da igreja no link.
+   Link antigo com &codigo= e ignorado e limpo da barra de endereco. */
+try{const q=new URLSearchParams(location.search);const ig=(q.get("igreja")||"").trim();
+if(ig&&!D.igreja)D.igreja=ig;
+if(q.has("codigo")){q.delete("codigo");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():""))}
+localStorage.setItem(CHAVE,JSON.stringify(D));}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("#nomeIgreja").textContent=D.igreja||"Sua igreja";
+$("#codigo").value=D.codigo||"";$("#grupo").value=D.grupo||"membro";$("#celula").value=D.celula||"";
+function mostrarStatus(){$("#status").textContent=D.codigo?("✅ Grupo salvo: "+D.grupo+(D.celula?" • célula "+D.celula:"")+" • código "+D.codigo):"Ainda sem código salvo. Peça o código ao seu pastor."}
+mostrarStatus();
+function salvarGrupo(){D.codigo=$("#codigo").value.trim().toUpperCase();D.grupo=$("#grupo").value;D.celula=$("#celula").value.trim();localStorage.setItem(CHAVE,JSON.stringify(D));mostrarStatus();alert("Meu grupo salvo.")}
+function enviarPedido(){const p=$("#pedido").value.trim();if(!p)return alert("Escreva o pedido de oração.");
+const t="🙏 *Pedido de oração* — "+(D.igreja||"Igreja Viva")+"\n"+p+(D.celula?"\nCélula: "+D.celula:"");
+window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");}
+let BIBLIA=null;
+async function carregarBiblia(){if(BIBLIA)return BIBLIA;
+$("#textoBiblia").innerHTML="<p class='aviso'>Carregando a Bíblia…</p>";
+const r=await fetch("biblia-membro.json");BIBLIA=await r.json();
+$("#livro").innerHTML=BIBLIA.livros.map((l,i)=>`<option value="${i+1}">${esc(l[0])}</option>`).join("");
+trocarLivro();return BIBLIA;}
+function trocarLivro(){if(!BIBLIA)return;const n=BIBLIA.livros[+$("#livro").value-1][1];
+$("#capitulo").innerHTML=Array.from({length:n},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");}
+$("#livro").addEventListener("change",trocarLivro);
+async function lerBiblia(){try{await carregarBiblia();const l=+$("#livro").value,c=+$("#capitulo").value;
+const vs=BIBLIA.v[l+"-"+c]||[];
+$("#textoBiblia").innerHTML="<h2>"+esc(BIBLIA.livros[l-1][0])+" "+c+"</h2>"+
+vs.map((t,i)=>`<p class="verso"><b>${i+1}</b> ${esc(t)}</p>`).join("");
+}catch(e){$("#textoBiblia").innerHTML="<p class='aviso'>Não consegui carregar a Bíblia agora. Confira a internet e tente de novo.</p>";}}
+carregarBiblia().catch(()=>{$("#textoBiblia").innerHTML="<p class='aviso'>Toque em LER para carregar a Bíblia.</p>";});
+</script>
+</body>
+</html>
